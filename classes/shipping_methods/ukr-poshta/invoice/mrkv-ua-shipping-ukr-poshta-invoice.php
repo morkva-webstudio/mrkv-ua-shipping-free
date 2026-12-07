@@ -246,7 +246,7 @@ if (!class_exists('MRKV_UA_SHIPPING_UKR_POSHTA_INVOICE'))
 			}
 
 			# Send request
-	        $obj = $this->shipping_api->send_post_request_curl('ecom/0.0.1/clients', 'POST', array(
+			$client_data = array(
 				"type"			=> $sender_type,
 	    	    "name"			=> $sender_name,
 	    	    "edrpou"		=> $sender_edprou,
@@ -257,7 +257,11 @@ if (!class_exists('MRKV_UA_SHIPPING_UKR_POSHTA_INVOICE'))
 	    	    "addressId"		=> $sender_address_id,
 	    	    "phoneNumber"	=> $sender_phone,
 	    	    "bankAccount"	=> $sender_bank,
-			), 'token');
+			);
+
+			if ( '' === $sender_tin ) unset( $client_data['tin'] );
+
+			$obj = $this->shipping_api->send_post_request_curl('ecom/0.0.1/clients', 'POST', $client_data, 'token');
 
 			return isset($obj['uuid']) ? $obj['uuid'] : '';
 		}

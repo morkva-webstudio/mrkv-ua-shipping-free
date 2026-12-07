@@ -350,6 +350,11 @@ if (!class_exists('MRKV_UA_SHIPPING_METHODS_AJAX'))
 			            	$description_converted = $this->convert_description($order, $description_checked);
 			            	$description_converted = preg_replace('/["\/.;]+/', '', $description_converted);
 			            	$description_converted = str_replace('pcs', '', $description_converted);
+							$description_converted = strtr($description_converted, [
+								'’' => "'", 'ʼ' => "'", '`' => "'",
+								'«' => '"', '»' => '"', '“' => '"', '”' => '"',
+								'#' => '', '(' => '', ')' => ''
+							]);
 			            	$mrkv_ua_shipping_args['mrkv_ua_ship_invoice_shipment_description'] = $description_converted;
 			            }
 

@@ -193,6 +193,8 @@ Yes, for Nova Poshta: pick the sender counterparty from the list in your Nova Po
 == Changelog ==
 
 = 1.16.3 =
+* [new] додали перемикач запитів на проксі сервер mrkv_ua_shipping_np_proxy_first
+* [fix] нормалізовано дефіси й тире в описі відправлення Нової Пошти
 * [fix] оновили фільтр опису доставки НП
 
 = 1.16.2 =

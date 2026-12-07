@@ -173,54 +173,74 @@ if (!class_exists('MRKV_UA_SHIPPING_AJAX_NOVA'))
 				wp_die();
 			}
 
-			$mrkv_object_nova_poshta = new MRKV_UA_SHIPPING_API_NOVA_POSHTA(get_option('nova-poshta_m_ua_settings'));
+			# Pro asks the np.morkva.co.ua proxy first, Nova Poshta only when the proxy does not answer.
+			# A site goes back to Nova Poshta first with add_filter('mrkv_ua_shipping_np_proxy_first', '__return_false')
+			$proxy_first = (bool) apply_filters('mrkv_ua_shipping_np_proxy_first', true);
+			$obj = array();
+			$failed = true;
 
-			$mrkv_ua_shipping_args = array(
-				'apiKey' => $mrkv_object_nova_poshta->get_api_key(),
-				'modelName' => 'AddressGeneral',
-				'calledMethod' => 'searchSettlements',
-				'methodProperties' => array(
-					'CityName' => $key_search,
-					'Limit' => '50'
-				)
-			);
+			if ($proxy_first) {
+				$response = wp_remote_get(apply_filters('mrkv_ua_shipping_np_proxy_url', 'https://np.morkva.co.ua/api.php'), $this->proxy_request_args([
+					'query_type' => 'city',
+					'query_text' => $key_search,
+				]));
+				$city_array = is_wp_error($response) ? null : json_decode(wp_remote_retrieve_body($response), true);
 
-			if ($mrkv_object_nova_poshta->active_api !== true) {
-				$mrkv_ua_shipping_args['modelName'] = 'Address';
-				unset($mrkv_ua_shipping_args['apiKey']);
+				if (is_array($city_array)) {
+					$obj['data'][0]['Addresses'] = $city_array;
+					$failed = false;
+				}
 			}
 
+			if ($failed) {
+				$mrkv_object_nova_poshta = new MRKV_UA_SHIPPING_API_NOVA_POSHTA(get_option('nova-poshta_m_ua_settings'));
 
-			# While the Nova Poshta API is known to be down go straight to the proxy instead of waiting for it again.
-			$api_skipped = MRKV_UA_SHIPPING_API_NOVA_POSHTA::is_api_down();
-			$obj = $api_skipped ? array() : $mrkv_object_nova_poshta->send_post_request($mrkv_ua_shipping_args, MRKV_UA_SHIPPING_API_NOVA_POSHTA::LOOKUP_TIMEOUT);
+				$mrkv_ua_shipping_args = array(
+					'apiKey' => $mrkv_object_nova_poshta->get_api_key(),
+					'modelName' => 'AddressGeneral',
+					'calledMethod' => 'searchSettlements',
+					'methodProperties' => array(
+						'CityName' => $key_search,
+						'Limit' => '50'
+					)
+				);
 
-			if (is_array($obj) && isset($obj['success']) && !$obj['success'] && false !== stripos(implode(' ', (array) ($obj['errors'] ?? array())), 'many requests')) {
-				usleep(400000);
-				$obj = $mrkv_object_nova_poshta->send_post_request($mrkv_ua_shipping_args, MRKV_UA_SHIPPING_API_NOVA_POSHTA::LOOKUP_TIMEOUT);
-			}
+				if ($mrkv_object_nova_poshta->active_api !== true) {
+					$mrkv_ua_shipping_args['modelName'] = 'Address';
+					unset($mrkv_ua_shipping_args['apiKey']);
+				}
 
-			$failed = !is_array($obj) || !isset($obj['data']) || (isset($obj['success']) && !$obj['success']);
+				# While the Nova Poshta API is known to be down go straight to the proxy instead of waiting for it again.
+				$api_skipped = MRKV_UA_SHIPPING_API_NOVA_POSHTA::is_api_down();
+				$obj = $api_skipped ? array() : $mrkv_object_nova_poshta->send_post_request($mrkv_ua_shipping_args, MRKV_UA_SHIPPING_API_NOVA_POSHTA::LOOKUP_TIMEOUT);
 
-			if (!is_array($obj)) {
-				$obj = array();
-			}
+				if (is_array($obj) && isset($obj['success']) && !$obj['success'] && false !== stripos(implode(' ', (array) ($obj['errors'] ?? array())), 'many requests')) {
+					usleep(400000);
+					$obj = $mrkv_object_nova_poshta->send_post_request($mrkv_ua_shipping_args, MRKV_UA_SHIPPING_API_NOVA_POSHTA::LOOKUP_TIMEOUT);
+				}
 
-			if ($mrkv_object_nova_poshta->active_api === true && $failed && !$api_skipped) {
-				delete_transient('mrkv_np_key_ok_' . md5($mrkv_object_nova_poshta->get_api_key()));
-			}
+				$failed = !is_array($obj) || !isset($obj['data']) || (isset($obj['success']) && !$obj['success']);
 
-			if ($mrkv_object_nova_poshta->active_api !== true || $failed) {
-				if (!isset($obj['data']) || !isset($obj['data'][0]['Addresses'][0])) {
-					$response = wp_remote_get(apply_filters('mrkv_ua_shipping_np_proxy_url', 'https://np.morkva.co.ua/api.php'), $this->proxy_request_args([
-						'query_type' => 'city',
-						'query_text' => $key_search,
-					]));
+				if (!is_array($obj)) {
+					$obj = array();
+				}
 
-					if (!is_wp_error($response)) {
-						$city_array = json_decode(wp_remote_retrieve_body($response), true);
-						$obj['data'][0]['Addresses'] = $city_array;
-						$failed = !is_array($city_array);
+				if ($mrkv_object_nova_poshta->active_api === true && $failed && !$api_skipped) {
+					delete_transient('mrkv_np_key_ok_' . md5($mrkv_object_nova_poshta->get_api_key()));
+				}
+
+				if (!$proxy_first && ($mrkv_object_nova_poshta->active_api !== true || $failed)) {
+					if (!isset($obj['data']) || !isset($obj['data'][0]['Addresses'][0])) {
+						$response = wp_remote_get(apply_filters('mrkv_ua_shipping_np_proxy_url', 'https://np.morkva.co.ua/api.php'), $this->proxy_request_args([
+							'query_type' => 'city',
+							'query_text' => $key_search,
+						]));
+
+						if (!is_wp_error($response)) {
+							$city_array = json_decode(wp_remote_retrieve_body($response), true);
+							$obj['data'][0]['Addresses'] = $city_array;
+							$failed = !is_array($city_array);
+						}
 					}
 				}
 			}
@@ -305,6 +325,28 @@ if (!class_exists('MRKV_UA_SHIPPING_AJAX_NOVA'))
 			$branches_only = !$is_poshtomat_field && ($warehouse_type == 'none' || $cart_weight > self::POSHTOMAT_MAX_KG || $this->chosen_method_excludes_poshtomat());
 			$filter_weight = $cart_weight > self::WEIGHT_FILTER_FROM_KG ? $cart_weight : 0;
 
+			# Pro asks the np.morkva.co.ua proxy first: it filters by weight and type itself. Nova Poshta only when the
+			# proxy does not answer; add_filter('mrkv_ua_shipping_np_proxy_first', '__return_false') puts it first again
+			$proxy_first = (bool) apply_filters('mrkv_ua_shipping_np_proxy_first', true);
+			if ($proxy_first) {
+				$response = $this->proxy_warehouses_request($city_ref, $key_search, $page, $limit, $is_poshtomat_field ? $warehouse_type : '', $filter_weight, $branches_only);
+				$proxy_rows = is_wp_error($response) ? null : json_decode(wp_remote_retrieve_body($response), true);
+
+				if (is_array($proxy_rows)) {
+					$areas = array();
+					foreach ($proxy_rows as $warehouse) {
+						$row = $this->warehouse_row($warehouse);
+						unset($row['total'], $row['place']);
+						$areas[] = $row;
+					}
+					if ($page === 1 && !empty($areas)) {
+						array_unshift($areas, $placeholder_item);
+					}
+					echo wp_json_encode($areas);
+					wp_die();
+				}
+			}
+
 			$settings_method = get_option('nova-poshta_m_ua_settings');
 			$mrkv_object_nova_poshta = new MRKV_UA_SHIPPING_API_NOVA_POSHTA($settings_method);
 
@@ -346,9 +388,6 @@ if (!class_exists('MRKV_UA_SHIPPING_AJAX_NOVA'))
 				$mrkv_ua_shipping_args['methodProperties']['TypeOfWarehouseRef'] = $warehouse_type;
 			}
 
-			# Only the list opened without a search text is cached: every shopper of the city sees it,
-			# while a typed text rarely repeats and would only fill the cache
-			# (not the proxy's filtered answer: it would land under the key of the unfiltered list)
 			$use_cache = '' === trim($key_search) && !$filtered_failed;
 			$cache_properties = $mrkv_ua_shipping_args['methodProperties'];
 			unset($cache_properties['FindByString']);
@@ -357,7 +396,6 @@ if (!class_exists('MRKV_UA_SHIPPING_AJAX_NOVA'))
 			$failed = false;
 
 			if (false === $areas) {
-				# While the Nova Poshta API is known to be down go straight to the proxy instead of waiting for it again.
 				$api_skipped = $filtered_failed || MRKV_UA_SHIPPING_API_NOVA_POSHTA::is_api_down();
 				$obj = $api_skipped ? array() : $mrkv_object_nova_poshta->send_post_request($mrkv_ua_shipping_args, MRKV_UA_SHIPPING_API_NOVA_POSHTA::LOOKUP_TIMEOUT);
 
@@ -376,25 +414,10 @@ if (!class_exists('MRKV_UA_SHIPPING_AJAX_NOVA'))
 					delete_transient('mrkv_np_key_ok_' . md5($mrkv_object_nova_poshta->get_api_key()));
 				}
 
-				if ($mrkv_object_nova_poshta->active_api !== true || $failed) {
+				# The proxy already failed when it was asked first
+				if (!$proxy_first && ($mrkv_object_nova_poshta->active_api !== true || $failed)) {
 					if (!isset($obj['data']) || !isset($obj['data'][0])) {
-						# the proxy filters and paginates like getWarehouses
-						$proxy_query = [
-							'query_type' => 'warehouse_poshtomat',
-							'city_ref' => $city_ref,
-							'page' => $page,
-							'limit' => $limit,
-							'find' => $key_search,
-							'type' => $mrkv_ua_shipping_args['methodProperties']['TypeOfWarehouseRef'] ?? '',
-						];
-						# Filters getWarehouses does not have: a proxy that does not know them ignores them
-						if ($filter_weight) {
-							$proxy_query['weight'] = round($filter_weight, 2);
-						}
-						if ($branches_only) {
-							$proxy_query['exclude_type'] = self::POSHTOMAT_TYPE;
-						}
-						$response = wp_remote_get(apply_filters('mrkv_ua_shipping_np_proxy_url', 'https://np.morkva.co.ua/api.php'), $this->proxy_request_args($proxy_query));
+						$response = $this->proxy_warehouses_request($city_ref, $key_search, $page, $limit, $mrkv_ua_shipping_args['methodProperties']['TypeOfWarehouseRef'] ?? '', $filter_weight, $branches_only);
 
 						if (!is_wp_error($response)) {
 							# Already filtered and cut to the page by the proxy
@@ -434,6 +457,31 @@ if (!class_exists('MRKV_UA_SHIPPING_AJAX_NOVA'))
 
 			echo wp_json_encode($areas);
 			wp_die();
+		}
+
+		/**
+		 * One page of warehouses from the np.morkva.co.ua proxy, filtered by type, weight and "all but poshtomats" there
+		 *
+		 * @return array|WP_Error wp_remote_get() answer
+		 */
+		private function proxy_warehouses_request($city_ref, $find, $page, $limit, $type, $weight, $branches_only)
+		{
+			$query = [
+				'query_type' => 'warehouse_poshtomat',
+				'city_ref' => $city_ref,
+				'page' => $page,
+				'limit' => $limit,
+				'find' => $find,
+				'type' => $type,
+			];
+			if ($weight) {
+				$query['weight'] = round($weight, 2);
+			}
+			if ($branches_only) {
+				$query['exclude_type'] = self::POSHTOMAT_TYPE;
+			}
+
+			return wp_remote_get(apply_filters('mrkv_ua_shipping_np_proxy_url', 'https://np.morkva.co.ua/api.php'), $this->proxy_request_args($query));
 		}
 
 		/**
