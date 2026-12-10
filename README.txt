@@ -3,7 +3,7 @@ Contributors: bandido, dpmine
 Tags: Nova Poshta, Нова Пошта, Укрпошта, доставка, Rozetka Delivery
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.16.3
+Stable tag: 1.16.4
 License: GPLv2
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -191,6 +191,9 @@ Yes, for Nova Poshta: pick the sender counterparty from the list in your Nova Po
 12. Ukrposhta international sender settings (Pro only)
 
 == Changelog ==
+
+= 1.16.4 =
+* [fix] виправвили завантаження поштаматів на сторінці замовлення
 
 = 1.16.3 =
 * [new] додали перемикач запитів на проксі сервер mrkv_ua_shipping_np_proxy_first

@@ -286,6 +286,13 @@ if (!class_exists('MRKV_UA_SHIPPING_AJAX_NOVA'))
 			$key_search = str_replace($quote_symbols, "'", $key_search);
 			$warehouse_type   = isset($_POST['warehouse_type']) ? sanitize_text_field(wp_unslash($_POST['warehouse_type'])) : '';
 			$source_query     = isset($_POST['source_query']) ? sanitize_text_field(wp_unslash($_POST['source_query'])) : '';
+			$is_order_edit = $source_query === 'order_edit';
+			if ($is_order_edit) {
+				$order_id = isset($_POST['order_id']) ? absint($_POST['order_id']) : 0;
+				if (!$order_id || !wc_get_order($order_id) || (!current_user_can('edit_shop_order', $order_id) && !current_user_can('manage_woocommerce'))) {
+					wp_send_json_error(__('You are not allowed to edit this order.', 'mrkv-ua-shipping'), 403);
+				}
+			}
 			$search_by        = isset($_POST['search_by']) ? sanitize_text_field(wp_unslash($_POST['search_by'])) : '';
 			$default_type     = isset($_POST['default_content']) ? sanitize_text_field(wp_unslash($_POST['default_content'])) : '';
 			$page  = isset($_POST['page']) ? absint($_POST['page']) : 1;
@@ -322,7 +329,7 @@ if (!class_exists('MRKV_UA_SHIPPING_AJAX_NOVA'))
 			}
 
 			# "Show only branches" of the chosen method, or a parcel too heavy for a poshtomat
-			$branches_only = !$is_poshtomat_field && ($warehouse_type == 'none' || $cart_weight > self::POSHTOMAT_MAX_KG || $this->chosen_method_excludes_poshtomat());
+			$branches_only = !$is_poshtomat_field && ($warehouse_type == 'none' || (!$is_order_edit && ($cart_weight > self::POSHTOMAT_MAX_KG || $this->chosen_method_excludes_poshtomat())));
 			$filter_weight = $cart_weight > self::WEIGHT_FILTER_FROM_KG ? $cart_weight : 0;
 
 			# Pro asks the np.morkva.co.ua proxy first: it filters by weight and type itself. Nova Poshta only when the

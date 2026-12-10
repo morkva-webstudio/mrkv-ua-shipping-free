@@ -84,6 +84,7 @@ if (!class_exists('MRKV_UA_SHIPPING_ADMIN_ASSETS'))
 		            	$mrkv_ua_shipping_args = array(
 				        	'ajax_url' => admin_url( 'admin-ajax.php' ), 
 				        	'nonce'    => wp_create_nonce('mrkv_ua_ship_nonce'),
+				        	'order_id' => $order->get_id(),
 				        	'select2_texts' => array(
 						        'errorLoading'   => __('Error loading results.', 'mrkv-ua-shipping'),
 								// translators: %d: number of characters
