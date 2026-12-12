@@ -7,7 +7,6 @@
  * Author: morkva
  * Text Domain: mrkv-ua-shipping
  * Domain Path: /i18n/
- * Tested up to: 7.1
  * Requires at least: 5.0
  * WC requires at least: 3.8
  * WC tested up to: 11.3

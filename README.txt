@@ -1,7 +1,7 @@
 === morkva UA Shipping – Nova Poshta, Ukrposhta, Rozetka, Nova Global ===
 Contributors: bandido, dpmine
 Tags: Nova Poshta, Нова Пошта, Укрпошта, доставка, Rozetka Delivery
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.16.4
 License: GPLv2
