@@ -13,6 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 echo '= ' . esc_html( wp_strip_all_tags( $email_heading ) ) . " =\n\n";
 
+echo esc_html__( 'This is an automatic morkva email that checks for errors in international shipping calculation.', 'mrkv-ua-shipping' ) . "\n\n";
+
 echo esc_html__( 'The carrier could not calculate international shipping for these buyers, so they did not get the shipping price at checkout. Fix the cause, and the price will be calculated again.', 'mrkv-ua-shipping' ) . "\n\n";
 
 foreach ( $rows as $row ) {

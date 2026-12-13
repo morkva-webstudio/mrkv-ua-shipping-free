@@ -14,9 +14,14 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 do_action( 'woocommerce_email_header', $email_heading, $email );
 ?>
 
+<p><?php esc_html_e( 'This is an automatic morkva email that checks for errors in international shipping calculation.', 'mrkv-ua-shipping' ); ?></p>
+
 <p><?php esc_html_e( 'The carrier could not calculate international shipping for these buyers, so they did not get the shipping price at checkout. Fix the cause, and the price will be calculated again.', 'mrkv-ua-shipping' ); ?></p>
 
-<?php foreach ( $rows as $row ) : ?>
+<?php foreach ( $rows as $i => $row ) : ?>
+	<?php if ( $i ) : ?>
+		<hr style="border: 0; border-top: 1px solid #e5e5e5; margin: 0 0 24px;">
+	<?php endif; ?>
 	<table class="td" cellspacing="0" cellpadding="6" border="1" style="width: 100%; margin-bottom: 24px;">
 		<tbody>
 			<tr>

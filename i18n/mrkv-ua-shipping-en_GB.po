@@ -3200,6 +3200,9 @@ msgstr "The HS code does not exist. Check the code in the product attribute or t
 msgid "The carrier could not be reached. If this repeats, check the connection of the site to the carrier API."
 msgstr "The carrier could not be reached. If this repeats, check the connection of the site to the carrier API."
 
+msgid "This is an automatic morkva email that checks for errors in international shipping calculation."
+msgstr "This is an automatic morkva email that checks for errors in international shipping calculation."
+
 msgid "The carrier could not calculate international shipping for these buyers, so they did not get the shipping price at checkout. Fix the cause, and the price will be calculated again."
 msgstr "The carrier could not calculate international shipping for these buyers, so they did not get the shipping price at checkout. Fix the cause, and the price will be calculated again."
 

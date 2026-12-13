@@ -3224,6 +3224,9 @@ msgstr "Такого коду УКТЗЕД не існує. Перевірте �
 msgid "The carrier could not be reached. If this repeats, check the connection of the site to the carrier API."
 msgstr "Перевізник не відповів. Якщо це повторюється, перевірте зв'язок сайту з API перевізника."
 
+msgid "This is an automatic morkva email that checks for errors in international shipping calculation."
+msgstr "Це автоматичний лист перевірки на помилки при розрахунку міжнародної доставки від morkva."
+
 msgid "The carrier could not calculate international shipping for these buyers, so they did not get the shipping price at checkout. Fix the cause, and the price will be calculated again."
 msgstr "Перевізник не зміг розрахувати міжнародну доставку для цих покупців, тому на чекауті вони не отримали ціну доставки. Виправте причину, і ціна знову рахуватиметься."
 
