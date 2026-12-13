@@ -3185,3 +3185,62 @@ msgstr "Якщо вибрано, поштомати не показуватим�
 #, php-format
 msgid "Order weight %1$s kg exceeds the poshtomat limit of %2$s kg, choose another delivery method"
 msgstr "Вага замовлення %1$s кг перевищує ліміт поштомата %2$s кг, оберіть інший спосіб доставки"
+
+#, php-format
+msgid "%1$d, the last on %2$s"
+msgstr "%1$d, востаннє %2$s"
+
+msgid "Check the error text and the plugin log."
+msgstr "Перевірте текст помилки і лог плагіна."
+
+msgid "Country"
+msgstr "Країна"
+
+msgid "Error"
+msgstr "Помилка"
+
+msgid "Goods"
+msgstr "Товари"
+
+msgid "International shipping errors"
+msgstr "Помилки міжнародної доставки"
+
+msgid "Recipient(s)"
+msgstr "Отримувачі"
+
+#, php-format
+msgid "Recipients of this email, separated by commas. By default: %s."
+msgstr "Отримувачі листа через кому. За замовчуванням: %s."
+
+msgid "Sent when Nova Post could not calculate international shipping for a buyer. Lists the goods, the country, the error and what to fix. At most one email a day."
+msgstr "Надсилається, коли Нова Пошта не змогла розрахувати міжнародну доставку для покупця. У листі товари, країна, помилка і що виправити. Не частіше ніж раз на добу."
+
+msgid "Shipping method"
+msgstr "Спосіб доставки"
+
+msgid "The HS code does not exist. Check the code in the product attribute or the general HS code in the Ukrposhta settings."
+msgstr "Такого коду УКТЗЕД не існує. Перевірте код в атрибуті товару або загальний код у налаштуваннях Укрпошти."
+
+msgid "The carrier could not be reached. If this repeats, check the connection of the site to the carrier API."
+msgstr "Перевізник не відповів. Якщо це повторюється, перевірте зв'язок сайту з API перевізника."
+
+msgid "The carrier could not calculate international shipping for these buyers, so they did not get the shipping price at checkout. Fix the cause, and the price will be calculated again."
+msgstr "Перевізник не зміг розрахувати міжнародну доставку для цих покупців, тому на чекауті вони не отримали ціну доставки. Виправте причину, і ціна знову рахуватиметься."
+
+msgid "There is no exchange rate for this currency. Check the rates of your currency switcher."
+msgstr "Немає курсу для цієї валюти. Перевірте курси у вашому перемикачі валют."
+
+msgid "Times"
+msgstr "Скільки разів"
+
+msgid "US customs did not accept the product name: the error text says what to add. Rename the product so that it says what the item is, what it is made of and what it is for. Customs gets the name in the language of the cart, in Latin letters."
+msgstr "Митниця США не прийняла назву товару: що додати, сказано в тексті помилки. Змініть назву так, щоб із неї було зрозуміло, що це, з чого зроблено і для чого. Митниця отримує назву мовою кошика, латиницею."
+
+msgid "Ukrposhta does not accept this kind of shipment to this country. Choose another package type in the shipping method or turn the method off in this shipping zone."
+msgstr "Укрпошта не приймає такий тип відправлення в цю країну. Оберіть інший тип у способі доставки або вимкніть спосіб у цій зоні доставки."
+
+msgid "What to do"
+msgstr "Що зробити"
+
+msgid "[{site_title}]: international shipping was not calculated"
+msgstr "[{site_title}]: міжнародна доставка не розрахувалася"
