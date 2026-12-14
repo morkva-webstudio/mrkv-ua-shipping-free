@@ -30,6 +30,20 @@ jQuery(window).on('load', function () {
         return ExtendedAjaxAdapter;
     });
 
+    // Search request of a select2: the next letter typed cancels the request in flight. On a shop page
+    // jQuery.fn.select2 is often WooCommerce's selectWoo, which shows "Error loading results" for a cancelled
+    // request (our select2 build does not replace it), so only a real failure is passed on.
+    function mrkvSearchTransport(params, success, failure) {
+        var request = jQuery.ajax(params);
+        request.then(success);
+        request.fail(function (xhr, textStatus) {
+            if ('abort' !== textStatus) {
+                failure();
+            }
+        });
+        return request;
+    }
+
     let isProgrammaticChange = false;
 
     function dispatchReactEvent(id, value) {
@@ -201,6 +215,7 @@ jQuery(window).on('load', function () {
                             delay: 800,
                             url: mrkv_ua_ship_helper.ajax_url,
                             type: "POST",
+                            transport: mrkvSearchTransport,
                             data: function (params) {
                                 let ref_city = jQuery('#' + prefix + '-mrkv-ua-shipping-mrkv_ua_shipping_nova-poshta_address_city_ref').val();
                                 var query = { action: 'mrkv_ua_ship_nova_poshta_street', nonce: mrkv_ua_ship_helper.nonce };
@@ -406,10 +421,7 @@ jQuery(window).on('load', function () {
                             return null;
                         }
 
-                        var request = jQuery.ajax(params);
-                        request.then(success);
-                        request.fail(failure);
-                        return request;
+                        return mrkvSearchTransport(params, success, failure);
                     },
                     data: function (params) {
                         let city_ref = jQuery('#' + prefix + '-mrkv-ua-shipping-' + methodKey + '_city_ref').val();
