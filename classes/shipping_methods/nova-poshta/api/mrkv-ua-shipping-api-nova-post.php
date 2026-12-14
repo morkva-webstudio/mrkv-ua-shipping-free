@@ -109,7 +109,7 @@ if (!class_exists('MRKV_UA_SHIPPING_API_NOVA_POST'))
             	$error_message = $response->get_error_message();
 
             	# Save to log
-				$this->debug_log->add_data_error($order_id . $error_message);
+				$this->debug_log->add_data_error($error_message);
             	# Return error string
 				return $error_message;
             }
