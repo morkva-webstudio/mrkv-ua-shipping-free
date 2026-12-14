@@ -3161,3 +3161,65 @@ msgstr "Zhytomyr"
 #: classes/shipping_methods/ukr-poshta/checkout/mrkv-ua-shipping-checkout.php:23
 msgid "Zhytomyr, Zhytomyr district"
 msgstr "Zhytomyr, Zhytomyr district"
+
+#, php-format
+msgid "%1$d, the last on %2$s"
+msgstr "%1$d, the last on %2$s"
+
+msgid "Check the error text and the plugin log."
+msgstr "Check the error text and the plugin log."
+
+msgid "Country"
+msgstr "Country"
+
+msgid "Error"
+msgstr "Error"
+
+msgid "Goods"
+msgstr "Goods"
+
+msgid "International shipping errors"
+msgstr "International shipping errors"
+
+msgid "Recipient(s)"
+msgstr "Recipient(s)"
+
+#, php-format
+msgid "Recipients of this email, separated by commas. By default: %s."
+msgstr "Recipients of this email, separated by commas. By default: %s."
+
+msgid "Sent when Nova Post could not calculate international shipping for a buyer. Lists the goods, the country, the error and what to fix. At most one email a day."
+msgstr "Sent when Nova Post could not calculate international shipping for a buyer. Lists the goods, the country, the error and what to fix. At most one email a day."
+
+msgid "Shipping method"
+msgstr "Shipping method"
+
+msgid "The HS code does not exist. Check the code in the product attribute or the general HS code in the Ukrposhta settings."
+msgstr "The HS code does not exist. Check the code in the product attribute or the general HS code in the Ukrposhta settings."
+
+msgid "The carrier could not be reached. If this repeats, check the connection of the site to the carrier API."
+msgstr "The carrier could not be reached. If this repeats, check the connection of the site to the carrier API."
+
+msgid "This is an automatic morkva email that checks for errors in international shipping calculation."
+msgstr "This is an automatic morkva email that checks for errors in international shipping calculation."
+
+msgid "The carrier could not calculate international shipping for these buyers, so they did not get the shipping price at checkout. Fix the cause, and the price will be calculated again."
+msgstr "The carrier could not calculate international shipping for these buyers, so they did not get the shipping price at checkout. Fix the cause, and the price will be calculated again."
+
+msgid "There is no exchange rate for this currency. Check the rates of your currency switcher."
+msgstr "There is no exchange rate for this currency. Check the rates of your currency switcher."
+
+msgid "Times"
+msgstr "Times"
+
+msgid "US customs did not accept the product name: the error text says what to add. Rename the product so that it says what the item is, what it is made of and what it is for. Customs gets the name in the language of the cart, in Latin letters."
+msgstr "US customs did not accept the product name: the error text says what to add. Rename the product so that it says what the item is, what it is made of and what it is for. Customs gets the name in the language of the cart, in Latin letters."
+
+msgid "Ukrposhta does not accept this kind of shipment to this country. Choose another package type in the shipping method or turn the method off in this shipping zone."
+msgstr "Ukrposhta does not accept this kind of shipment to this country. Choose another package type in the shipping method or turn the method off in this shipping zone."
+
+msgid "What to do"
+msgstr "What to do"
+
+msgid "[{site_title}]: international shipping was not calculated"
+msgstr "[{site_title}]: international shipping was not calculated"

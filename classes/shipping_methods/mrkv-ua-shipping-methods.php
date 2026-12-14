@@ -17,6 +17,9 @@ if (!class_exists('MRKV_UA_SHIPPING_METHODS'))
 			# Setup woo plugin shipping methods ajax
 			new MRKV_UA_SHIPPING_METHODS_AJAX();
 
+			# Email to the shop about international shipping errors
+			new MRKV_UA_SHIPPING_METHODS_NOTIFICATION();
+
 			# Load settings page constants
 			add_action( 'wp_loaded', array($this, 'get_shipping_admin_settings'));
 			add_action( 'admin_init', array($this, 'get_shipping_admin_settings_admin'));
