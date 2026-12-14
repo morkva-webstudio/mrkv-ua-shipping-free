@@ -177,18 +177,17 @@ Yes, for Nova Poshta: pick the sender counterparty from the list in your Nova Po
 
 == Screenshots ==
 
-1. Turning on the carriers you need
-2. Nova Poshta API key settings
-3. Nova Poshta sender settings
-4. Default values settings
-5. Settings for the email with the Nova Poshta shipping label
-6. Automation settings (Pro only)
-7. Checkout field placement
-8. Nova Poshta debug log
-9. WooCommerce shipping methods
-10. Shipping method settings
-11. Ukrposhta settings within Ukraine
-12. Ukrposhta international sender settings (Pro only)
+1. Checkout block: Nova Poshta city and warehouse fields right under the chosen shipping method. The classic checkout is supported too.
+2. Create a Nova Poshta shipping label (TTN) from the order: sender, recipient, weight and dimensions are filled in from the order.
+3. Order with a shipping label: TTN number, print the label or sticker, delete it, change the delivery address.
+4. Turn on the carriers you need and choose where the shipping fields appear on the Checkout block.
+5. Nova Poshta sender: API key, private person or company (FOP, LLC), contact person and the sender's warehouse.
+6. Nova Poshta default values: payer, cargo type, weight and dimensions for orders without their own.
+7. Order status follows Nova Poshta tracking automatically: received, refused, cash on delivery paid out.
+8. Nova Poshta checkout settings: field position and patronymic field.
+9. WooCommerce shipping zone with Nova Poshta (warehouse, poshtomat, courier), Ukrposhta and Rozetka Delivery.
+10. Shipping method settings: fixed cost, free shipping from an order amount, warehouses only.
+11. Ukrposhta within Ukraine: sender, payer, shipment defaults and sticker format.
 
 == Changelog ==
 
