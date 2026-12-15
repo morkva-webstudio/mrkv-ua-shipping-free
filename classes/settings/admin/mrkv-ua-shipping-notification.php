@@ -10,6 +10,9 @@ if (!class_exists('MRKV_UA_SHIPPING_NOTIFICATION'))
 	 */
 	class MRKV_UA_SHIPPING_NOTIFICATION
 	{
+		private const INTER_SENDER_CACHE = 'mrkv_ua_ship_inter_sender_notice';
+		private const INTER_METHOD = 'mrkv_ua_shipping_nova-poshta_international';
+
 		/**
 		 * Constructor for plugin admin notification
 		 * */
@@ -26,6 +29,34 @@ if (!class_exists('MRKV_UA_SHIPPING_NOTIFICATION'))
 			add_action('woocommerce_delete_shipping_zone_method', array($this, 'mrkv_reset_shipping_zone_check'));
 			add_action('woocommerce_shipping_zone_method_status_toggled', array($this, 'mrkv_reset_shipping_zone_check'));
 			add_action('update_option_m_ua_active_plugins', array($this, 'mrkv_reset_shipping_zone_check'));
+
+			foreach ( array(
+				'woocommerce_shipping_zone_method_added',
+				'woocommerce_shipping_zone_method_deleted',
+				'woocommerce_delete_shipping_zone_method',
+				'woocommerce_shipping_zone_method_status_toggled',
+				'woocommerce_delete_shipping_zone',
+			) as $hook ) {
+				add_action( $hook, array( $this, 'mrkv_reset_inter_sender_check' ), 10, 0 );
+			}
+
+			// Instance settings have dynamic option names. Cover both admin and REST saves.
+			foreach ( array( 'added_option', 'updated_option', 'deleted_option' ) as $hook ) {
+				add_action( $hook, array( $this, 'mrkv_inter_sender_option_changed' ) );
+			}
+		}
+
+		public function mrkv_inter_sender_option_changed( $option ) {
+			if ( 'm_ua_active_plugins' === $option || 'nova-poshta_m_ua_settings' === $option
+				|| 0 === strpos( $option, 'woocommerce_' . self::INTER_METHOD . '_' ) ) {
+				$this->mrkv_reset_inter_sender_check();
+			}
+		}
+
+		public function mrkv_reset_inter_sender_check() {
+			if ( false !== get_option( self::INTER_SENDER_CACHE ) ) {
+				delete_option( self::INTER_SENDER_CACHE );
+			}
 		}
 
 		public function mrkv_reset_shipping_zone_check()
@@ -94,6 +125,32 @@ if (!class_exists('MRKV_UA_SHIPPING_NOTIFICATION'))
 			<?php
 		}
 
+		private function mrkv_inter_method_needs_sender() {
+			$cached = get_option( self::INTER_SENDER_CACHE );
+			if ( false !== $cached ) {
+				return 'yes' === $cached;
+			}
+
+			global $wpdb;
+			$method_id = self::INTER_METHOD;
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$instance_ids = $wpdb->get_col($wpdb->prepare("SELECT instance_id FROM {$wpdb->prefix}woocommerce_shipping_zone_methods WHERE is_enabled = 1 AND method_id = %s", $method_id));
+
+			$required = false;
+			foreach ( $instance_ids as $instance_id ) {
+				$method = get_option( 'woocommerce_' . $method_id . '_' . $instance_id . '_settings' );
+				if ( 'yes' === ( $method['enable_cost'] ?? '' ) && 'yes' !== ( $method['enable_fix_cost'] ?? '' ) ) {
+					$required = true;
+					break;
+				}
+			}
+
+			if ( ! $wpdb->last_error ) {
+				update_option( self::INTER_SENDER_CACHE, $required ? 'yes' : 'no', true );
+			}
+			return $required;
+		}
+
 		# Nova Post abroad gives no price without the sender's branch, and an order without a price cannot be placed
 		public function mrkv_show_inter_sender_notice()
 		{
@@ -105,20 +162,7 @@ if (!class_exists('MRKV_UA_SHIPPING_NOTIFICATION'))
 				return;
 			}
 
-			global $wpdb;
-
-			$method_id = 'mrkv_ua_shipping_nova-poshta_international';
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$instance_ids = $wpdb->get_col($wpdb->prepare("SELECT instance_id FROM {$wpdb->prefix}woocommerce_shipping_zone_methods WHERE is_enabled = 1 AND method_id = %s", $method_id));
-
-			# Only the methods that ask Nova Post for the price need the branch
-			$instance_ids = array_filter($instance_ids, function($instance_id) use ($method_id) {
-				$method = get_option('woocommerce_' . $method_id . '_' . $instance_id . '_settings');
-				return ($method['enable_cost'] ?? '') == 'yes' && ($method['enable_fix_cost'] ?? '') != 'yes';
-			});
-
-			if(empty($instance_ids))
-			{
+			if ( ! $this->mrkv_inter_method_needs_sender() ) {
 				return;
 			}
 			?>

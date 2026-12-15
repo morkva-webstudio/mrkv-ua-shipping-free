@@ -131,32 +131,56 @@ if (!class_exists('MRKV_UA_SHIPPING_BLOCKS_VALIDATION'))
                 $is_block_checkout = true;
             }
 
-            $stored_fields = array();
-            if ( WC()->session ) {
-                $stored_fields = WC()->session->get( 'mrkv_checkout_block_fields', array() );
-            }
+            $stored_fields = WC()->session ? (array) WC()->session->get( 'mrkv_checkout_block_fields', array() ) : array();
 
             if ( $is_block_checkout ) {
-                $raw_body = file_get_contents( 'php://input' );
-                if ( ! empty( $raw_body ) ) {
-                    $parsed = json_decode( $raw_body, true );
-                    if ( is_array( $parsed ) ) {
-                        $extracted = $this->extract_mrkv_fields_from_payload( $parsed );
-                        if ( ! empty( $extracted ) ) {
-                            $stored_fields = array_merge( $stored_fields, $extracted );
-                            if ( WC()->session ) {
-                                WC()->session->set( 'mrkv_checkout_block_fields', $stored_fields );
-                            }
-                        }
-                    }
+                // A new checkout sends empty fields. Only persist actual selections and their removal.
+                static $last_body = null;
+                $extracted = array();
+                $body = WP_REST_Server::get_raw_data();
+                if ( $body !== $last_body ) {
+                    $last_body = $body;
+                    $parsed = json_decode( $body, true );
+                    $extracted = is_array( $parsed ) ? $this->extract_mrkv_fields_from_payload( $parsed ) : array();
                 }
             }
 
-            if ( ! empty( $stored_fields ) ) {
-                foreach ( $packages as $key => $package ) {
-                    foreach ( $stored_fields as $field_key => $field_value ) {
-                        $clean_key = str_replace( 'mrkv-ua-shipping/', '', $field_key );
-                        $packages[ $key ]['destination'][ $clean_key ] = $field_value;
+            $updated = $stored_fields;
+            if ( $is_block_checkout && $extracted ) {
+                $updated = array_filter( array_replace( $stored_fields, $extracted ), static function ( $value ) {
+                    return '' !== $value;
+                } );
+                ksort( $updated );
+            }
+
+            // A country update can still carry the previous address fields in its payload.
+            $warehouse = MRKV_UA_SHIPPING_METHODS::NOVA_WAREHOUSE;
+            $first_package = reset( $packages );
+            $country = $first_package['destination']['country'] ?? '';
+            if ( WC()->session && $country ) {
+                $previous = WC()->session->get( 'mrkv_nova_warehouse_country' );
+                $ref = $updated[ $warehouse . '_ref' ] ?? '';
+                if ( $previous && $country !== $previous && ( ! $ref || $ref === ( $stored_fields[ $warehouse . '_ref' ] ?? '' ) ) ) {
+                    $updated = MRKV_UA_SHIPPING_METHODS::clear_nova_warehouse( $updated );
+                }
+                $selected_country = isset( $updated[ $warehouse . '_ref' ] ) || isset( $updated[ $warehouse ] ) ? $country : null;
+                if ( $selected_country !== $previous ) {
+                    WC()->session->set( 'mrkv_nova_warehouse_country', $selected_country );
+                }
+            }
+            if ( $updated !== $stored_fields && WC()->session ) {
+                WC()->session->set( 'mrkv_checkout_block_fields', $updated ?: null );
+            }
+            foreach ( $packages as $key => $package ) {
+                foreach ( $updated as $field_key => $field_value ) {
+                    $clean_key = str_replace( 'mrkv-ua-shipping/', '', $field_key );
+                    $packages[ $key ]['destination'][ $clean_key ] = $field_value;
+                }
+                // Include the rejection in the package hash only for this request.
+                if ( $is_block_checkout && empty( $updated[ $warehouse . '_ref' ] ) ) {
+                    $rejected = MRKV_UA_SHIPPING_METHODS::rejected_nova_division( $package['destination']['country'] ?? '' );
+                    if ( $rejected ) {
+                        $packages[ $key ]['mrkv_rejected_division'] = $rejected;
                     }
                 }
             }

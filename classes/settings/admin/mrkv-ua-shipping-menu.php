@@ -21,6 +21,7 @@ if (!class_exists('MRKV_UA_SHIPPING_MENU'))
 		 * */
 		function __construct()
 		{
+			add_action( 'admin_post_mrkv_ua_shipping_intl_log', array( 'MRKV_UA_SHIPPING_INTL_LOG', 'handle_action' ) );
 			# Register page settings
 			add_action('admin_menu', array($this, 'mrkv_ua_shipping_register_plugin_page'), 99);
 		}
@@ -62,7 +63,9 @@ if (!class_exists('MRKV_UA_SHIPPING_MENU'))
 			}
 
 			# Add submenu page
-        	add_submenu_page($this->slug, __('About us', 'mrkv-ua-shipping'), __('About us', 'mrkv-ua-shipping'), 'manage_options', 'mrkv_ua_shipping_about_us', array($this, 'mrkv_ua_shipping_method_about_content'));
+        	/*add_submenu_page($this->slug, __('About us', 'mrkv-ua-shipping'), __('About us', 'mrkv-ua-shipping'), 'manage_options', 'mrkv_ua_shipping_about_us', array($this, 'mrkv_ua_shipping_method_about_content'));*/
+			$title = __( 'International Shipping Log', 'mrkv-ua-shipping' );
+			add_submenu_page( $this->slug, $title, $title, 'manage_options', MRKV_UA_SHIPPING_INTL_LOG::PAGE, array( 'MRKV_UA_SHIPPING_INTL_LOG', 'render' ) );
 		}
 
 		/**

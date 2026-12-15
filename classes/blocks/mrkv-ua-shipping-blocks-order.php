@@ -238,19 +238,8 @@ if (!class_exists('MRKV_UA_SHIPPING_BLOCKS_ORDER'))
                     $hidden_raw_data = isset( $search_pool[ $hidden_block_field_id ] ) ? $search_pool[ $hidden_block_field_id ] : null;
                 }
 
-                $clean_val = '';
-                if ( $field_raw_data !== null ) {
-                    $field_raw_data = sanitize_text_field( wp_unslash( $field_raw_data ) );
-                    $clean_val = str_replace( '\"', '', stripslashes( $field_raw_data ) );
-                    $clean_val = str_replace( "\\'", "'", $clean_val );
-                }
-
-                $clean_hidden_val = '';
-                if ( $hidden_raw_data !== null ) {
-                    $hidden_raw_data = sanitize_text_field( wp_unslash( $hidden_raw_data ) );
-                    $clean_hidden_val = str_replace( '\"', '', stripslashes( $hidden_raw_data ) );
-                    $clean_hidden_val = str_replace( "\\'", "'", $clean_hidden_val );
-                }
+                $clean_val = is_scalar( $field_raw_data ) ? sanitize_text_field( wp_specialchars_decode( $field_raw_data, ENT_QUOTES ) ) : '';
+                $clean_hidden_val = is_scalar( $hidden_raw_data ) ? sanitize_text_field( wp_specialchars_decode( $hidden_raw_data, ENT_QUOTES ) ) : '';
 
                 if ( $field_raw_data !== null || ! empty( $clean_hidden_val ) ) {
                     
@@ -262,30 +251,30 @@ if (!class_exists('MRKV_UA_SHIPPING_BLOCKS_ORDER'))
                             $order->set_shipping_city( $value_for_wc );
                         } 
                         elseif ( $field_config['replace'] == '_state' ) {
-                            $order->set_billing_state( esc_attr( $value_for_wc ) );
-                            $order->set_shipping_state( esc_attr( $value_for_wc ) );
+                            $order->set_billing_state( $value_for_wc );
+                            $order->set_shipping_state( $value_for_wc );
                         } 
                         elseif ( $field_config['replace'] == '_address_1' ) {
-                            $order->set_billing_address_1( esc_attr( $value_for_wc ) );
-                            $order->set_shipping_address_1( esc_attr( $value_for_wc ) );
+                            $order->set_billing_address_1( $value_for_wc );
+                            $order->set_shipping_address_1( $value_for_wc );
                         } 
                         elseif ( $field_config['replace'] == '_postcode' ) {
-                            $order->set_billing_postcode( esc_attr( $value_for_wc ) );
-                            $order->set_shipping_postcode( esc_attr( $value_for_wc ) );
+                            $order->set_billing_postcode( $value_for_wc );
+                            $order->set_shipping_postcode( $value_for_wc );
                         } 
                         elseif ( $field_config['replace'] == '_address_2' ) {
-                            $order->set_billing_address_2( esc_attr( $value_for_wc ) );
-                            $order->set_shipping_address_2( esc_attr( $value_for_wc ) );
+                            $order->set_billing_address_2( $value_for_wc );
+                            $order->set_shipping_address_2( $value_for_wc );
                         }
                     }
 
                     if ( $field_raw_data !== null ) {
-                        $order->update_meta_data( $current_shipping . $field_id, esc_attr( $clean_val ) );
+                        $order->update_meta_data( $current_shipping . $field_id, $clean_val );
                     }
                 }
 
                 if ( ! empty( $clean_hidden_val ) ) {
-                    $order->update_meta_data( $current_shipping . $field_id . '_hidden_val', esc_attr( $clean_hidden_val ) );
+                    $order->update_meta_data( $current_shipping . $field_id . '_hidden_val', $clean_hidden_val );
                 }
             }
             

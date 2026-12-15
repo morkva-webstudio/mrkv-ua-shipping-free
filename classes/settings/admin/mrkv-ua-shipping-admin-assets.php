@@ -111,7 +111,9 @@ if (!class_exists('MRKV_UA_SHIPPING_ADMIN_ASSETS'))
 	    	}
 	    	
 	    	$all_hooks = array('toplevel_page_mrkv_ua_shipping_settings', 'mrkv-ua-shipping_page_mrkv_ua_shipping_about_us', 'morkva-ua-shipping_page_mrkv_ua_shipping_about_us');
-	    	$all_hooks_shipping = array();
+			$all_hooks[] = 'mrkv-ua-shipping_page_mrkv_ua_shipping_intl_log';
+			$all_hooks[] = 'morkva-ua-shipping_page_mrkv_ua_shipping_intl_log';
+			$all_hooks_shipping = array();
 	    	$method_page = false;
 	    	$slug_shipping = '';
 
@@ -145,6 +147,14 @@ if (!class_exists('MRKV_UA_SHIPPING_ADMIN_ASSETS'))
 
 	        # Custom style and script
 	        wp_enqueue_style('admin-mrkv-ua-shipping', MRKV_UA_SHIPPING_ASSETS_URL . '/css/admin/admin-mrkv-ua-shipping.css', array(), MRKV_UA_SHIPPING_PLUGIN_VERSION);
+			if ( false !== strpos( $hook, MRKV_UA_SHIPPING_INTL_LOG::PAGE ) ) {
+				wp_enqueue_style(
+					'mrkv-ua-shipping-intl-log',
+					MRKV_UA_SHIPPING_ASSETS_URL . '/css/admin/mrkv-ua-shipping-intl-log.css',
+					array( 'admin-mrkv-ua-shipping' ),
+					MRKV_UA_SHIPPING_PLUGIN_VERSION
+				);
+			}
 	        wp_enqueue_script('admin-mrkv-ua-shipping', MRKV_UA_SHIPPING_ASSETS_URL . '/js/admin/admin-mrkv-ua-shipping.js', array('jquery'), MRKV_UA_SHIPPING_PLUGIN_VERSION, ['in_footer' => true,'strategy'  => 'defer']);
 
 	        wp_localize_script('admin-mrkv-ua-shipping', 'mrkv_ua_ship_helper', [

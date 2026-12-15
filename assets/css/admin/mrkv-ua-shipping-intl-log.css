@@ -1,0 +1,195 @@
+.mrkv-intl-log .mrkv_block_rounded > h3 {
+	margin-top: 0;
+}
+
+.mrkv-intl-log hr {
+	margin: 20px 0 30px;
+}
+
+.mrkv-intl-log input[type="checkbox"] + label {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-weight: 600;
+	color: #000;
+}
+
+.mrkv-log-actions,
+.mrkv-log-pages {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 12px 20px;
+}
+
+.mrkv-log-filters {
+	align-items: flex-end;
+	margin-bottom: 30px;
+}
+
+.mrkv-log-filters .admin_ua_ship_morkva_settings_line {
+	flex: 1 1 200px;
+	min-width: 0;
+	margin-bottom: 0;
+}
+
+.mrkv-log-filters .admin_ua_ship_morkva_settings_line :is(select, input[type="text"]) {
+	max-width: 100%;
+	min-height: 40px;
+	margin: 0;
+}
+
+.mrkv-intl-log .button.mrkv-log-filter {
+	min-height: 40px;
+	padding: 0 30px;
+	border: 0;
+	border-radius: 10px;
+	background: #ed6230;
+	color: #fff;
+	font-size: 16px;
+	font-weight: 600;
+}
+
+.mrkv-intl-log .button.mrkv-log-filter:hover {
+	background: #c34f26;
+}
+
+.mrkv-log-link {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	font: inherit;
+	text-decoration: underline;
+	color: #ed6230;
+	cursor: pointer;
+}
+
+.mrkv-log-results {
+	container: mrkv-results / inline-size;
+}
+
+.mrkv-log-scroll {
+	overflow-x: auto;
+}
+
+.mrkv-log-table {
+	width: 100%;
+	border-collapse: collapse;
+	text-align: start;
+	word-break: normal;
+	overflow-wrap: normal;
+	hyphens: none;
+}
+
+.mrkv-log-table th,
+.mrkv-log-table td {
+	padding: 14px 8px;
+	text-align: start;
+	vertical-align: top;
+	border-bottom: 1px solid #f2f2f2;
+}
+
+.mrkv-log-table th {
+	font-weight: 700;
+	color: #000;
+	border-color: #dcdcde;
+}
+
+.mrkv-log-table td[colspan] {
+	padding: 30px 0;
+	text-align: center;
+}
+
+.mrkv-log-pages .current {
+	font-weight: 700;
+}
+
+.mrkv-intl-log :is(a, button, input):focus-visible {
+	outline: 2px solid #ed6230;
+	outline-offset: 3px;
+}
+
+.mrkv-log-table td:nth-child(4) {
+	white-space: pre-line;
+}
+
+.mrkv-log-table td:nth-child(-n+5) {
+	overflow-wrap: break-word;
+}
+
+.mrkv-log-table td:nth-child(4),
+.mrkv-log-table td:nth-child(5) {
+	width: 17%;
+	min-width: 11em;
+}
+
+.mrkv-log-table td:nth-child(6),
+.mrkv-log-table th:nth-child(6) {
+	text-align: center;
+}
+
+.mrkv-log-table .mrkv-log-link {
+	white-space: nowrap;
+}
+
+@container mrkv-results (max-width: 1080px) {
+	.mrkv-log-table,
+	.mrkv-log-table tbody {
+		display: block;
+	}
+
+	.mrkv-log-table thead {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+
+	.mrkv-log-table tr {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 18px 24px;
+		padding: 20px 0;
+		border-top: 1px solid #dcdcde;
+	}
+
+	.mrkv-log-table tr td[data-label] {
+		width: auto;
+		min-width: 0;
+		padding: 0;
+		border: 0;
+		text-align: start;
+		overflow-wrap: break-word;
+	}
+
+	.mrkv-log-table td[data-label]::before {
+		content: attr(data-label);
+		display: block;
+		margin-bottom: 5px;
+		font-weight: 700;
+		color: #000;
+	}
+
+	.mrkv-log-table td:nth-child(4),
+	.mrkv-log-table td:nth-child(5),
+	.mrkv-log-table td[colspan] {
+		grid-column: 1 / -1;
+	}
+}
+
+@container mrkv-results (max-width: 600px) {
+	.mrkv-log-table tr {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.mrkv-log-table td:nth-child(3) {
+		grid-column: 1 / -1;
+	}
+}
+
+@container mrkv-results (max-width: 380px) {
+	.mrkv-log-table tr {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

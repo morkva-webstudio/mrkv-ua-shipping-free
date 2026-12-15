@@ -3253,3 +3253,96 @@ msgstr "Міжнародна доставка Новою поштою: не вк
 
 msgid "Set the sender division"
 msgstr "Вказати відділення відправки"
+
+msgid "Send international shipping error notifications"
+msgstr "Надсилати сповіщення про помилки міжнародної доставки"
+
+msgid "Send email notifications about international shipping calculation errors."
+msgstr "Надсилати email-сповіщення про помилки калькуляції вартості міжнародної доставки."
+
+msgid "International Shipping Log"
+msgstr "Помилки міжн. доставки"
+
+msgid "Product"
+msgstr "Товар"
+
+msgid "Recommendation"
+msgstr "Рекомендація"
+
+msgid "Occurrences"
+msgstr "Кількість повторень"
+
+msgid "First occurrence"
+msgstr "Перше виникнення"
+
+msgid "Last occurrence"
+msgstr "Останнє виникнення"
+
+msgid "Actions"
+msgstr "Дії"
+
+msgid "Email notifications"
+msgstr "Email-сповіщення"
+
+msgid "At most once a day. Logging stays on."
+msgstr "Не частіше ніж раз на добу. Журнал ведеться завжди."
+
+msgid "Recipients and email settings"
+msgstr "Отримувачі та налаштування листа"
+
+msgid "Save changes"
+msgstr "Зберегти зміни"
+
+msgid "Product or error"
+msgstr "Товар або помилка"
+
+msgid "Filter"
+msgstr "Фільтрувати"
+
+msgid "Reset"
+msgstr "Скинути"
+
+msgid "No errors found."
+msgstr "Помилок не знайдено."
+
+msgid "Delete"
+msgstr "Видалити"
+
+msgid "Confirm deletion of all entries, including filtered-out errors."
+msgstr "Підтверджую видалення всіх записів, зокрема прихованих фільтрами."
+
+msgid "Clear log"
+msgstr "Очистити журнал"
+
+msgid "Access denied."
+msgstr "Доступ заборонено."
+
+msgid "Check the carrier credentials and access to the rate API for the selected environment."
+msgstr "Перевірте дані авторизації перевізника та доступ до API тарифів для вибраного режиму."
+
+msgid "Check product weights and the default shipment weight. For an overweight shipment, choose a different package type."
+msgstr "Перевірте вагу товарів та стандартну вагу відправлення. Якщо вага перевищує ліміт, виберіть інший тип відправлення."
+
+msgid "Check the package dimensions or choose a different package type."
+msgstr "Перевірте габарити або виберіть інший тип відправлення."
+
+msgid "Reduce the number of different items in the shipment."
+msgstr "Зменште кількість різних позицій у відправленні."
+
+msgid "longest side"
+msgstr "найдовша сторона"
+
+msgid "No local Nova Global rate for %1$s, %2$s kg."
+msgstr "У таблиці Nova Global немає тарифу для %1$s, %2$s кг."
+
+msgid "Nova Global (all zones)"
+msgstr "Nova Global (усі зони)"
+
+msgid "Nova Global shipment weight is 0 kg."
+msgstr "Вага відправлення Nova Global становить 0 кг."
+
+msgid "Check the destination, shipment type and weight against the Nova Global rate table."
+msgstr "Звірте країну, тип відправлення й вагу з таблицею тарифів Nova Global."
+
+msgid "Sent when Nova Post or Nova Global could not calculate international shipping for a buyer. Lists the goods, the country, the error and what to fix. At most one email a day."
+msgstr "Лист надходить, якщо Нова пошта або Nova Global не змогли розрахувати міжнародну доставку. Містить перелік товарів, країну, помилку й рекомендацію. Не частіше ніж раз на добу."

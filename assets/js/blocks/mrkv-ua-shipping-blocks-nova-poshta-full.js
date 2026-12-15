@@ -89,7 +89,7 @@ jQuery(window).on('load', function () {
         }
 
         const tracker = element._valueTracker;
-        if (tracker) { tracker.setValue(''); }
+        if (tracker) { tracker.setValue(normalizedValue === '' ? ' ' : ''); }
 
         element.dispatchEvent(new Event('input', { bubbles: true }));
         element.dispatchEvent(new Event('change', { bubbles: true }));
@@ -286,6 +286,78 @@ jQuery(window).on('load', function () {
             });
         }
     }
+
+    const warehouseKey = 'mrkv-ua-shipping/mrkv_ua_shipping_nova-poshta_international_warehouse';
+    const warehouseId = warehouseKey.replace('/', '-');
+    const warehouseSuffixes = ['', '_ref', '_number'];
+
+    function internationalCountry() {
+        const cart = window.wp?.data?.select?.('wc/store/cart');
+        return jQuery('#shipping-country').val()
+            || cart?.getCustomerData?.()?.shippingAddress?.country
+            || cart?.getCartData?.()?.shippingAddress?.country
+            || jQuery('#shipping_country').val()
+            || jQuery('#billing-country').val()
+            || jQuery('#billing_country').val();
+    }
+
+    function clearInternationalWarehouse(rejected) {
+        const data = window.wp?.data;
+        const customer = data?.select?.('wc/store/cart')?.getCustomerData?.();
+        const checkout = data?.select?.('wc/store/checkout');
+        const additional = checkout?.getAdditionalFields?.();
+        const managed = new Set();
+        const reset = (prefix, fields, update) => {
+            if (!fields || (rejected && String(fields[warehouseKey + '_ref']) !== rejected)) return;
+            const patch = {};
+            warehouseSuffixes.forEach(suffix => {
+                if (fields[warehouseKey + suffix]) patch[warehouseKey + suffix] = '';
+            });
+            if (Object.keys(patch).length) {
+                managed.add(prefix);
+                update(patch);
+            }
+        };
+        // Clear all three values in one update, even if WooCommerce unmounted the fields.
+        reset('shipping', customer?.shippingAddress, patch => data.dispatch('wc/store/cart').setShippingAddress(patch));
+        reset('billing', customer?.billingAddress, patch => data.dispatch('wc/store/cart').setBillingAddress(patch));
+        reset('order', additional, patch => data.dispatch('wc/store/checkout').setAdditionalFields({...additional, ...patch}));
+
+        document.querySelectorAll('input[id$="' + warehouseId + '"]').forEach(input => {
+            if (rejected && document.getElementById(input.id + '_ref')?.value !== rejected) return;
+            jQuery(input).data('ui-autocomplete')?.close();
+            // React change events from the previous render would restore the old selection.
+            if (managed.has(input.id.split('-')[0])) return;
+            warehouseSuffixes.forEach(suffix => {
+                const field = document.getElementById(input.id + suffix);
+                if (field?.value) dispatchReactEvent(field.id, '');
+            });
+        });
+    }
+
+    let lastCountry = internationalCountry();
+    let lastRates;
+    let lastRejection;
+    function syncInternationalWarehouse() {
+        const country = internationalCountry();
+        const changed = lastCountry && country && country !== lastCountry;
+        if (country) lastCountry = country;
+        if (changed) clearInternationalWarehouse();
+
+        const cart = window.wp?.data?.select?.('wc/store/cart')?.getCartData?.();
+        const packages = cart?.shippingRates || cart?.shipping_rates;
+        if (!packages || packages === lastRates) return;
+        lastRates = packages;
+        const rates = packages.flatMap(pkg => pkg.shipping_rates || pkg.shippingRates || []);
+        const rejected = rates.flatMap(rate => rate.meta_data || rate.metaData || [])
+            .find(entry => entry.key === 'mrkv_rejected_division')?.value;
+        if (rejected === lastRejection) return;
+        lastRejection = rejected;
+        if (rejected) clearInternationalWarehouse(String(rejected));
+    }
+    window.wp?.data?.subscribe?.(syncInternationalWarehouse, 'wc/store/cart');
+    jQuery(document.body).on('change', '#shipping-country, #billing-country', syncInternationalWarehouse);
+    syncInternationalWarehouse();
 
     function initDynamicNovaPoshtaFields() {
         
@@ -528,7 +600,11 @@ jQuery(window).on('load', function () {
                 source: function(request, response) {
                     $interInput.removeClass('ui-autocomplete-loading');
                     if (request.term.length > 2) {
-                        var country_sender = jQuery('#shipping_country').val() || jQuery('#billing_country').val() || 'UA';
+                        const country = internationalCountry();
+                        if (!country) {
+                            response([]);
+                            return;
+                        }
                         $interInput.addClass('ui-autocomplete-loading');
                         jQuery.ajax({
                             method: 'POST',
@@ -537,11 +613,11 @@ jQuery(window).on('load', function () {
                             data: {
                                 term: request.term,
                                 action: 'mrkv_ua_ship_novapost_divisions',
-                                mrkvup_country_suggestion: country_sender,
+                                mrkvup_country_suggestion: country,
                                 nonce: mrkv_ua_ship_helper.nonce,
                             },
                             success: function(data) {
-                                response(Array.isArray(data) ? data : data.response);
+                                response(country === internationalCountry() ? (Array.isArray(data) ? data : data.response) : []);
                                 $interInput.removeClass('ui-autocomplete-loading');
                             }
                         });
@@ -549,6 +625,7 @@ jQuery(window).on('load', function () {
                 },
                 select: function(event, ui) {
                     event.preventDefault();
+                    lastRejection = null;
                     $interInput.val(ui.item.label);
                     dispatchReactEvent($interInput.attr('id'), ui.item.label);
                     dispatchReactEvent(prefix + '-mrkv-ua-shipping-mrkv_ua_shipping_nova-poshta_international_warehouse_ref', ui.item.value);

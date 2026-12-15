@@ -276,6 +276,12 @@ if (!class_exists('MRKV_UA_SHIPPING_NOVA_GLOBAL_ADDRESS'))
                 else
                 {
                     $rate['cost'] = $cost;
+                    if ( ! empty( $post_data['billing_country'] ) || $country === ( $package['destination']['country'] ?? '' ) ) {
+                        $error = array(
+                            'code' => '',
+                            'message' => sprintf( __( 'No local Nova Global rate for %1$s, %2$s kg.', 'mrkv-ua-shipping' ), $shipping_type, $weight ),
+                        );
+                    }
                 }
             }
 
@@ -290,6 +296,7 @@ if (!class_exists('MRKV_UA_SHIPPING_NOVA_GLOBAL_ADDRESS'))
 
                 if($woo_cart_total >= $this->get_option('minimum_cost_total'))
                 {
+                    unset( $error );
                     $rate['cost'] = 0.00;
 
                     if($this->get_option('free_shipping_text'))
@@ -297,6 +304,22 @@ if (!class_exists('MRKV_UA_SHIPPING_NOVA_GLOBAL_ADDRESS'))
                         $rate['label'] = $this->get_option('free_shipping_text');
                     }
                 }
+            }
+
+            if ( isset( $error ) ) {
+                if ( $weight <= 0 ) {
+                    $error['message'] .= ' ' . __( 'Nova Global shipment weight is 0 kg.', 'mrkv-ua-shipping' );
+                    $error['code'] = $error['code'] ?: 'weight';
+                }
+                MRKV_UA_SHIPPING_METHODS_NOTIFICATION::add_international_error( array(
+                    'carrier'   => 'nova-global',
+                    'method'    => $this->title ?: $this->method_title,
+                    'method_id' => $this->id . '_' . $this->instance_id,
+                    'country'   => $country,
+                    'code'      => $error['code'],
+                    'message'   => $error['message'],
+                    'products'  => MRKV_UA_SHIPPING_METHODS_NOTIFICATION::products_of_package( $package ),
+                ) );
             }
 
             # Set rate

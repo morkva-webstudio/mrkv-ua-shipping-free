@@ -6,8 +6,8 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 if ( ! class_exists( 'MRKV_UA_SHIPPING_EMAIL_INTL_ERRORS' ) && class_exists( 'WC_Email' ) )
 {
 	/**
-	 * Email to the shop: Nova Post could not calculate international shipping, the buyer got no price.
-	 * Listed in WooCommerce → Settings → Emails: on by default, to the site admin; the manager changes the recipients there.
+	 * Email to the shop: Nova Post or Nova Global could not calculate international shipping, the buyer got no price.
+	 * Listed in WooCommerce → Settings → Emails: off by default, to the site admin; the manager changes the recipients there.
 	 * Sent by MRKV_UA_SHIPPING_METHODS_NOTIFICATION, at most once a day.
 	 */
 	class MRKV_UA_SHIPPING_EMAIL_INTL_ERRORS extends WC_Email
@@ -24,7 +24,7 @@ if ( ! class_exists( 'MRKV_UA_SHIPPING_EMAIL_INTL_ERRORS' ) && class_exists( 'WC
 		{
 			$this->id             = MRKV_UA_SHIPPING_METHODS_NOTIFICATION::INTL_ERRORS_EMAIL;
 			$this->title          = __( 'International shipping errors', 'mrkv-ua-shipping' );
-			$this->description    = __( 'Sent when Nova Post could not calculate international shipping for a buyer. Lists the goods, the country, the error and what to fix. At most one email a day.', 'mrkv-ua-shipping' );
+			$this->description    = __( 'Sent when Nova Post or Nova Global could not calculate international shipping for a buyer. Lists the goods, the country, the error and what to fix. At most one email a day.', 'mrkv-ua-shipping' );
 			$this->template_html  = 'emails/mrkv-ua-shipping-intl-errors.php';
 			$this->template_plain = 'emails/plain/mrkv-ua-shipping-intl-errors.php';
 			$this->template_base  = MRKV_UA_SHIPPING_PLUGIN_PATH . 'templates/';
@@ -60,7 +60,7 @@ if ( ! class_exists( 'MRKV_UA_SHIPPING_EMAIL_INTL_ERRORS' ) && class_exists( 'WC
 		 * */
 		public function trigger( $errors )
 		{
-			if ( ! $this->is_enabled() || ! $this->get_recipient() || empty( $errors ) ) {
+			if ( ! MRKV_UA_SHIPPING_METHODS_NOTIFICATION::enabled() || ! $this->is_enabled() || ! $this->get_recipient() || empty( $errors ) ) {
 				return false;
 			}
 
@@ -120,7 +120,7 @@ if ( ! class_exists( 'MRKV_UA_SHIPPING_EMAIL_INTL_ERRORS' ) && class_exists( 'WC
 					'method'   => $error['method'],
 					'country'  => isset( $countries[ $error['country'] ] ) ? $countries[ $error['country'] ] : $error['country'],
 					'products' => $products,
-					'error'    => trim( ( $error['code'] && ! in_array( $error['code'], array( 'http', 'currency' ), true ) ? $error['code'] . ': ' : '' ) . $error['message'] ),
+					'error'    => trim( ( $error['code'] && ! in_array( $error['code'], array( 'http', 'currency', 'auth', 'weight', 'size', 'items' ), true ) ? $error['code'] . ': ' : '' ) . $error['message'] ),
 					'hint'     => MRKV_UA_SHIPPING_METHODS_NOTIFICATION::get_international_error_hint( $error ),
 					'count'    => (int) $error['count'],
 					'last'     => wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $error['last'] ),
@@ -153,6 +153,9 @@ if ( ! class_exists( 'MRKV_UA_SHIPPING_EMAIL_INTL_ERRORS' ) && class_exists( 'WC
 		public function init_form_fields()
 		{
 			parent::init_form_fields();
+			$this->form_fields['enabled']['default'] = 'no';
+			$this->form_fields['enabled']['label'] = __( 'Send international shipping error notifications', 'mrkv-ua-shipping' );
+			$this->form_fields['enabled']['description'] = __( 'Send email notifications about international shipping calculation errors.', 'mrkv-ua-shipping' );
 
 			$recipient = array(
 				'recipient' => array(

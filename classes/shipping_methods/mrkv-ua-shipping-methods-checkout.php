@@ -280,9 +280,43 @@ if (!class_exists('MRKV_UA_SHIPPING_METHODS_CHECKOUT'))
 			}
 		}
 
-		public function wc_shipping_rate_cache_invalidation($packages){
-			foreach ( $packages as &$package ) {
-				$package['rate_cache'] = wp_rand();
+		public function wc_shipping_rate_cache_invalidation( $packages ) {
+			// Classic checkout supplies carrier fields outside the shipping destination.
+			// Keep its forced refresh confined to actual checkout submissions.
+			$is_rest = defined( 'REST_REQUEST' ) && REST_REQUEST;
+			if ( ! $is_rest && ( isset( $_POST['post_data'] ) || isset( $_POST['woocommerce-process-checkout-nonce'] ) ) ) {
+				foreach ( $packages as $key => $package ) {
+					$packages[ $key ]['rate_cache'] = wp_rand();
+				}
+				return $packages;
+			}
+
+			// Store API requests for the same cart must produce the same persisted package hash.
+			$context = array(
+				'currency'     => get_woocommerce_currency(),
+				'product_page' => WC()->session && true === WC()->session->get( 'mrkv_is_on_product_page' ) && ! is_cart() && ! is_checkout(),
+			);
+
+			foreach ( $packages as $key => $package ) {
+				$products = array();
+				// WooCommerce excludes product objects from the package hash.
+				foreach ( $package['contents'] ?? array() as $item_key => $item ) {
+					$product = $item['data'] ?? null;
+					if ( $product instanceof WC_Product ) {
+						$products[ $item_key ] = array(
+							$product->get_weight(),
+							$product->get_length(),
+							$product->get_width(),
+							$product->get_height(),
+							$product->get_shipping_class_id(),
+						);
+					}
+				}
+				$packages[ $key ]['rate_cache'] = array(
+					'context'  => $context,
+					'products' => $products,
+					'subtotal' => $package['cart_subtotal'] ?? null,
+				);
 			}
 
 			return $packages;

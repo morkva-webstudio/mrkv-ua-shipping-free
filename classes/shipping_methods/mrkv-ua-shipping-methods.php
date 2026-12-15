@@ -23,7 +23,80 @@ if (!class_exists('MRKV_UA_SHIPPING_METHODS'))
 			# Load settings page constants
 			add_action( 'wp_loaded', array($this, 'get_shipping_admin_settings'));
 			add_action( 'admin_init', array($this, 'get_shipping_admin_settings_admin'));
+			add_action( 'woocommerce_after_checkout_validation', array( $this, 'validate_nova_quote' ), 10, 2 );
+			add_action( 'woocommerce_store_api_checkout_update_order_from_request', array( $this, 'validate_block_nova_quote' ), 5, 2 );
+			add_action( 'woocommerce_after_shipping_rate', array( $this, 'show_rejected_division' ) );
 			add_filter('template_redirect', array($this, 'mrkv_save_page_context_to_session'), 10, 2);
+		}
+
+		const NOVA_WAREHOUSE = 'mrkv-ua-shipping/mrkv_ua_shipping_nova-poshta_international_warehouse';
+
+		// WooCommerce can recalculate the same package after we clear its session fields.
+		private static $rejected_divisions = array();
+
+		public static function rejected_nova_division( $country ) {
+			return self::$rejected_divisions[ $country ] ?? '';
+		}
+
+		public static function clear_nova_warehouse( $fields ) {
+			foreach ( array( '', '_ref', '_number' ) as $suffix ) {
+				unset( $fields[ self::NOVA_WAREHOUSE . $suffix ], $fields[ self::NOVA_WAREHOUSE . $suffix . '_hidden_val' ] );
+			}
+			return $fields;
+		}
+
+		// Keep the rate selectable while the customer corrects their destination.
+		public static function pending_nova_rate( $rate, $division = '', $country = '' ) {
+			$rate['meta_data']['_mrkv_pending_quote'] = 'yes';
+			if ( '' !== $division ) {
+				$fields = (array) WC()->session->get( 'mrkv_checkout_block_fields', array() );
+				if ( ( $fields[ self::NOVA_WAREHOUSE . '_ref' ] ?? '' ) === (string) $division ) {
+					if ( $country ) {
+						self::$rejected_divisions[ $country ] = (string) $division;
+					}
+					WC()->session->set( 'mrkv_checkout_block_fields', self::clear_nova_warehouse( $fields ) ?: null );
+					WC()->session->set( 'mrkv_nova_warehouse_country', null );
+				}
+				$rate['meta_data']['mrkv_rejected_division'] = (string) $division;
+				$rate['label'] .= ' — ' . __( 'Please select another Nova Post branch.', 'mrkv-ua-shipping' );
+			}
+			return $rate;
+		}
+
+		public function show_rejected_division( $rate ) {
+			$division = $rate->get_meta_data()['mrkv_rejected_division'] ?? '';
+			if ( '' !== $division ) {
+				echo '<span hidden data-mrkv-rejected-division="' . esc_attr( $division ) . '"></span>';
+			}
+		}
+
+		public function validate_nova_quote( $data, $errors ) {
+			$chosen = WC()->session->get( 'chosen_shipping_methods', array() );
+			if ( ! $chosen ) {
+				$chosen = $data['shipping_method'] ?? array();
+			}
+			foreach ( WC()->shipping()->get_packages() as $index => $package ) {
+				$rate = $package['rates'][ $chosen[ $index ] ?? '' ] ?? null;
+				if ( $rate && ! empty( $rate->get_meta_data()['_mrkv_pending_quote'] ) ) {
+					$errors->add( 'mrkv_pending_quote', __( 'Select a Nova Post destination to calculate shipping or choose another shipping method.', 'mrkv-ua-shipping' ) );
+					return;
+				}
+			}
+		}
+
+		public function validate_block_nova_quote( $order, $request ) {
+			if ( 'POST' !== $request->get_method() ) {
+				return;
+			}
+			foreach ( $order->get_shipping_methods() as $item ) {
+				if ( $item->get_meta( '_mrkv_pending_quote' ) ) {
+					throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException(
+						'mrkv_pending_quote',
+						__( 'Select a Nova Post destination to calculate shipping or choose another shipping method.', 'mrkv-ua-shipping' ),
+						400
+					);
+				}
+			}
 		}
 
 		public function mrkv_save_page_context_to_session() {
@@ -39,17 +112,19 @@ if (!class_exists('MRKV_UA_SHIPPING_METHODS'))
 				return;
 			}
 
-			$shop_id     = wc_get_page_id( 'shop' );
-            $shop_slug     = $shop_id > 0 ? wp_make_link_relative( get_permalink( $shop_id ) ) : '/shop';
-			$is_forbidden = ( strpos( $url, 'product' ) !== false || strpos( $url, $shop_slug ) !== false );
+			$shop_id   = wc_get_page_id( 'shop' );
+			$shop_slug = $shop_id > 0 ? wp_make_link_relative( get_permalink( $shop_id ) ) : '/shop';
 
-			if ($is_forbidden) {
-				WC()->session->set('mrkv_is_on_product_page', true);
+			if ( '/' === $shop_slug ) {
+				$is_forbidden = ( strpos( $url, 'product' ) !== false || rtrim( strtok( $url, '?' ), '/' ) === '' );
 			} else {
-				WC()->session->set('mrkv_is_on_product_page', false);
+				$is_forbidden = ( strpos( $url, 'product' ) !== false || strpos( $url, $shop_slug ) !== false );
 			}
 
-			WC()->session->save_data();
+			if ( $is_forbidden !== WC()->session->get( 'mrkv_is_on_product_page', false ) ) {
+				WC()->session->set( 'mrkv_is_on_product_page', $is_forbidden );
+				WC()->session->save_data();
+			}
 
 		}
 

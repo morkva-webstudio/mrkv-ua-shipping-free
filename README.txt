@@ -3,7 +3,7 @@ Contributors: bandido, dpmine
 Tags: Nova Poshta, Нова Пошта, Укрпошта, доставка, Rozetka Delivery
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.16.4
+Stable tag: 1.17.0
 License: GPLv2
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -190,6 +190,14 @@ Yes, for Nova Poshta: pick the sender counterparty from the list in your Nova Po
 11. Ukrposhta within Ukraine: sender, payer, shipment defaults and sticker format.
 
 == Changelog ==
+
+= 1.17.0 =
+* [new] додали сторінку логування розрахунку міжнародної доставки
+* [new] додали лист магазину про помилки міжнародної доставки
+* [fix] виправили помилку «Checkout error — Your cart changed during checkout» на блоковому чекауті
+* [fix] прибрали PHP-попередження в лозі при мережевій помилці Nova Post
+* [fix] прибрали помилку «Помилка під час завантаження результатів» під час пошуку відділень, поштоматів і вулиць Нової Пошти
+* WP 7.2 - сумісний
 
 = 1.16.4 =
 * [fix] виправвили завантаження поштаматів на сторінці замовлення

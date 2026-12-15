@@ -662,16 +662,33 @@ jQuery(window).on('load', function()
 		}
  	}
 
- 	if(jQuery('#mrkv_ua_shipping_nova-poshta_international_warehouse').length != 0)
- 	{
- 		let autoSelectCityPo = function() 
+	const warehouse = '#mrkv_ua_shipping_nova-poshta_international_warehouse';
+	const destinationCountry = () => (jQuery('#ship-to-different-address-checkbox').is(':checked') && jQuery('#shipping_country').val()) || jQuery('#billing_country').val();
+	let previousCountry = destinationCountry();
+	function clearInternationalWarehouse() {
+		jQuery(warehouse).data('ui-autocomplete')?.close();
+		jQuery(warehouse + ', ' + warehouse + '_ref, ' + warehouse + '_number').val('');
+	}
+	jQuery(document.body).on('change', '#billing_country, #shipping_country, #ship-to-different-address-checkbox', function() {
+		const country = destinationCountry();
+		if (country !== previousCountry) clearInternationalWarehouse();
+		previousCountry = country;
+	});
+	jQuery(document.body).on('updated_checkout', function() {
+		const rejected = jQuery('[data-mrkv-rejected-division]').attr('data-mrkv-rejected-division');
+		if (rejected && rejected === jQuery(warehouse + '_ref').val()) clearInternationalWarehouse();
+	});
+
+	if (jQuery(warehouse).length) {
+		let autoSelectCityPo = function()
 		{
-		    jQuery('#mrkv_ua_shipping_nova-poshta_international_warehouse').autocomplete({
+		    jQuery(warehouse).autocomplete({
 
 		    source: function(request, response) { 
 
 		      if(request.term.length > 2){
-		        var country_sender = (jQuery('#ship-to-different-address-checkbox').is(':checked') ? jQuery('#shipping_country').val() : jQuery('#billing_country').val()) || 'UA';
+		        const country_sender = destinationCountry();
+		        if (!country_sender) return response([]);
 		        jQuery('#mrkv_ua_shipping_nova-poshta_international_warehouse').addClass('ui-autocomplete-loading');
 		        jQuery.ajax({
 		            method: 'POST',
@@ -684,6 +701,7 @@ jQuery(window).on('load', function()
 		              nonce: mrkv_ua_ship_helper.nonce,
 		            },
 		            success: function(data) {
+		              if (destinationCountry() !== country_sender) return response([]);
 		              if(!Array.isArray(data))
 		              {
 		                response(data.response);

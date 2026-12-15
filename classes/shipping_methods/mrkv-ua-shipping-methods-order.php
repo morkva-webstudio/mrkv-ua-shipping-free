@@ -50,50 +50,17 @@ if (!class_exists('MRKV_UA_SHIPPING_METHODS_ORDER'))
 		    			{
 		    				if(isset($_POST[$current_shipping . $field_id]) && isset($field_val['replace']))
 		    				{
-								$mrkv_ua_shipping_post_field_data = sanitize_text_field( wp_unslash($_POST[$current_shipping . $field_id]));
-		    					
-								if($field_val['replace'] == '_city'){
-		    						$billing_city_unslashed = stripslashes( $mrkv_ua_shipping_post_field_data );
-						            $order->set_billing_city( $billing_city_unslashed );
-						            $order->set_shipping_city( $billing_city_unslashed );
-									$order->update_meta_data( '_' . $current_shipping . $field_id, $billing_city_unslashed );
-		    					}
-		    					elseif($field_val['replace'] == '_state')
-		    					{
-		    						$billing_state_unslashed = stripslashes( $mrkv_ua_shipping_post_field_data );
-		    						$order->set_billing_state(esc_attr($billing_state_unslashed) );
-	              					$order->set_shipping_state( esc_attr($billing_state_unslashed) );
-									$order->update_meta_data( '_' . $current_shipping . $field_id, $billing_state_unslashed );
-		    					}
-		    					elseif($field_val['replace'] == '_address_1')
-		    					{
-		    						$address = $mrkv_ua_shipping_post_field_data;
-		    						$address = str_replace('\"', '', $address);
-		    						$address = str_replace("\\'", "'", $address);
-		    						$address = stripslashes( $address );
+								$raw = wp_unslash( $_POST[ $current_shipping . $field_id ] );
+								$value = is_scalar( $raw ) ? sanitize_text_field( wp_specialchars_decode( $raw, ENT_QUOTES ) ) : '';
+								$replace = $field_val['replace'];
 
-		    						$order->set_billing_address_1(esc_attr($address) );
-	              					$order->set_shipping_address_1( esc_attr($address) );
-									$order->update_meta_data( '_' . $current_shipping . $field_id, $address );
-		    					}
-		    					elseif($field_val['replace'] == '_postcode')
-		    					{
-		    						$order->set_billing_postcode(esc_attr($mrkv_ua_shipping_post_field_data) );
-	              					$order->set_shipping_postcode( esc_attr($mrkv_ua_shipping_post_field_data) );
-									$order->update_meta_data( '_' . $current_shipping . $field_id, $mrkv_ua_shipping_post_field_data );
-		    					}
-		    					elseif($field_val['replace'] == '_address_2')
-		    					{
-		    						$billing_address_unslashed = stripslashes( $mrkv_ua_shipping_post_field_data );
-		    						$order->set_billing_address_2(esc_attr($billing_address_unslashed) );
-	              					$order->set_shipping_address_2( esc_attr($billing_address_unslashed) );
-									$order->update_meta_data( '_' . $current_shipping . $field_id, $billing_address_unslashed );
-		    					}
-		    					else
-		    					{
-		    						$billing_additional_unslashed = stripslashes( $mrkv_ua_shipping_post_field_data );
-		    						$order->update_meta_data( $current_shipping . $field_id, esc_attr($billing_additional_unslashed) );
-		    					}
+								if ( in_array( $replace, array( '_city', '_state', '_address_1', '_address_2', '_postcode' ), true ) ) {
+									$order->{ 'set_billing' . $replace }( $value );
+									$order->{ 'set_shipping' . $replace }( $value );
+									$order->update_meta_data( '_' . $current_shipping . $field_id, $value );
+								} else {
+									$order->update_meta_data( $current_shipping . $field_id, $value );
+								}
 		    				}
 		    			}
 		    			
@@ -156,7 +123,7 @@ if (!class_exists('MRKV_UA_SHIPPING_METHODS_ORDER'))
 								update_user_meta($user_id, $current_shipping . $field_id, $clean_data);
 							}
 							elseif($field_val['replace'] == '_address_1') {
-								$clean_data = stripslashes(str_replace(array('\"', "\\'"), array('', "'"), $field_data));
+								$clean_data = sanitize_text_field( wp_specialchars_decode( $field_data, ENT_QUOTES ) );
 								update_user_meta($user_id, 'billing_address_1', $clean_data);
 								update_user_meta($user_id, 'shipping_address_1', $clean_data);
 								update_user_meta($user_id, $current_shipping . $field_id, $clean_data);

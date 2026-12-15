@@ -22,14 +22,11 @@ window.addEventListener('load', function () {
     const STORAGE_KEY = 'mrkv_last_shipping_method';
     const originalFetch = window.fetch;
     let lastCheckboxState = null;
-    let previousCountry = null;
-    let isInitialLoad = true;
-    let isUnderFieldsLoaded = false;
-    let isFirstSubscriptionPass = true;
-    let isClearingPostcode = false;
-    let observer = null;
-    let isReloadingShippingMethods = false;
-    let lastRawMethod = null;
+    const underMethods = Boolean(window.mrkvShippingConfig?.is_under_methods);
+    let activeWrapper = null;
+    let pendingFrame = null;
+    let lastRawMethod;
+    let previousCountry;
     window.mrkvErrorsCache = {};
 
     window.fetch = async function (...args) {
@@ -56,114 +53,78 @@ window.addEventListener('load', function () {
         return originalFetch(resource, configFetch);
     };
 
-    function returnFieldsToOriginalContainers() {
-        const configData = window.mrkvShippingConfig || {};
-        if (!configData.is_under_methods) return;
-        const addressForm = document.getElementById('order');
-        if (!addressForm) return;
-
-        if (observer) observer.disconnect();
-
-        document.querySelectorAll('.mrkv-fields-under-method-wrapper').forEach(wrapper => {
-
-            while (wrapper.firstChild) {
-                addressForm.appendChild(wrapper.firstChild);
+    // React may replace a rate row before the cart subscription runs. Keep the
+    // actual nodes so their values and event handlers survive a detached row.
+    function returnFieldsToOrder(order) {
+        if (!activeWrapper) return;
+        for (const root of Array.from(activeWrapper.children)) {
+            const input = root.querySelector('[name*="mrkv-ua-shipping/"]');
+            if (input && order.querySelector('[name="' + CSS.escape(input.name) + '"]')) {
+                root.remove();
+            } else {
+                order.appendChild(root);
             }
+        }
+        activeWrapper.remove();
+        activeWrapper = null;
+    }
 
-            wrapper.remove();
-        });
+    function syncShippingFields() {
+        pendingFrame = null;
+        const raw = getRawCurrentMethod();
+        const method = getCurrentMethod(raw);
+        const order = document.getElementById('order');
+        if (!order) return;
 
-        if (observer) {
-            observer.observe(document.body, {
-                childList: true,
-                subtree: true
+        const provider = getProviderByMethod(method);
+        const fields = config?.[provider]?.method?.[method]?.checkout_fields;
+        // Blocks can commit checked after the store changes, without a DOM mutation.
+        // Match the selected rate including its instance, even during that render.
+        const radio = raw && fields && document.querySelector(
+            'input[type="radio"][value="' + CSS.escape(raw) + '"]'
+        );
+        const target = radio && (radio.closest('.wc-block-components-radio-control-item') || radio.parentElement);
+
+        if (activeWrapper && (activeWrapper.parentNode !== target || activeWrapper.dataset.rate !== raw)) {
+            returnFieldsToOrder(order);
+        }
+
+        if (target) {
+            const names = new Set(Object.keys(fields).filter(key => fields[key].type !== 'hidden')
+                .map(key => method + key));
+            order.querySelectorAll('[name*="mrkv-ua-shipping/"]').forEach(input => {
+                if (!names.has(input.name.split('/').pop()) || isHiddenField(input)) return;
+                const root = getFieldRoot(input);
+                if (!root || root === order || root.contains(target)) return;
+
+                if (!activeWrapper) {
+                    activeWrapper = document.createElement('div');
+                    activeWrapper.className = 'mrkv-fields-under-method-wrapper';
+                    activeWrapper.dataset.rate = raw;
+                    activeWrapper.style.setProperty('width', '100%', 'important');
+                    target.appendChild(activeWrapper);
+                }
+
+                // Prefer freshly mounted fields if React rebuilt the order form.
+                const old = activeWrapper.querySelector('[name="' + CSS.escape(input.name) + '"]');
+                if (old && old !== input) getFieldRoot(old)?.remove();
+                if (root.parentNode !== activeWrapper) activeWrapper.appendChild(root);
             });
+        }
+
+        applyUI(method);
+        hideAllHiddenFields();
+        if (activeWrapper) {
+            const visible = Array.from(activeWrapper.children).some(root => root.style.display !== 'none');
+            activeWrapper.style.setProperty('display', visible ? 'block' : 'none', 'important');
+            activeWrapper.style.setProperty('padding-block', visible ? '15px' : '0', 'important');
         }
     }
 
-    function distributeFieldsToMethods() {
-        if (isReloadingShippingMethods) {
-            return;
+    function scheduleFieldSync() {
+        if (underMethods && pendingFrame === null) {
+            pendingFrame = requestAnimationFrame(syncShippingFields);
         }
-        const configData = window.mrkvShippingConfig || {};
-        if (!configData.is_under_methods) return;
-
-        const addressForm = document.getElementById('order');
-        if (!addressForm) return;
-
-        const methodRadios = document.querySelectorAll('input[type="radio"][value*="mrkv_ua_shipping"]');
-        
-        if (observer) observer.disconnect();
-
-        methodRadios.forEach(radio => {
-            const rawValue = radio.value || '';
-            const methodSlug = rawValue.split(':')[0].replace(/_\d+$/, '');
-
-            const methodContainer = radio.closest('.wc-block-components-radio-control-item') || radio.parentElement;
-            if (!methodContainer) return;
-
-            let wrapper = methodContainer.querySelector('.mrkv-fields-under-method-wrapper');
-            if (!wrapper) {
-                wrapper = document.createElement('div');
-                wrapper.className = 'mrkv-fields-under-method-wrapper';
-                wrapper.style.setProperty('width', '100%', 'important');
-                wrapper.style.setProperty('transition', 'all 0.3s ease', 'important');
-                methodContainer.appendChild(wrapper);
-            }
-
-            const provider = getProviderByMethod(methodSlug);
-            if (!provider) return;
-
-            const checkoutFields =
-                config[provider]?.method?.[methodSlug]?.checkout_fields || {};
-
-            const inputs = [];
-            Object.keys(checkoutFields).forEach(fieldKey => {
-                const expected = `${methodSlug}${fieldKey}`;
-                
-                addressForm
-                    .querySelectorAll('[name*="mrkv-ua-shipping/"]')
-                    .forEach(input => {
-
-                        if (input.name.endsWith(expected)) {
-                            inputs.push(input);
-                        }
-
-                        if (input.name.endsWith(expected + '_hidden_val')) {
-                            inputs.push(input);
-                        }
-                    });
-            });
-
-            let hasVisible = false;
-
-            inputs.forEach(input => {
-                if (!isHiddenField(input)) {
-                    const container = getFieldRoot(input);
-                    if (!container) return;
-
-                    if (wrapper !== container.parentNode) {
-                        wrapper.appendChild(container);
-                    }
-
-                    if (container.style.display !== 'none') {
-                        hasVisible = true;
-                    }
-                }
-            });
-
-            if (hasVisible) {
-                wrapper.style.setProperty('padding-top', '15px', 'important');
-                wrapper.style.setProperty('padding-bottom', '15px', 'important');
-                wrapper.style.setProperty('display', 'block', 'important');
-            } else {
-                wrapper.style.removeProperty('padding-top');
-                wrapper.style.removeProperty('padding-bottom');
-                wrapper.style.setProperty('display', 'none', 'important');
-            }
-        });
-
-        if (observer) observer.observe(document.body, { childList: true, subtree: true });
     }
 
     function getActiveBlockType() {
@@ -281,29 +242,12 @@ window.addEventListener('load', function () {
         );
     }
 
-    function getSavedMethod() {
-        return sessionStorage.getItem(STORAGE_KEY);
-    }
-
     function setSavedMethod(method) {
         sessionStorage.setItem(STORAGE_KEY, method);
     }
 
-    function getCurrentMethod() {
-        const cartStore = select('wc/store/cart');
-        if (!cartStore) return null;
-
-        const cartData = cartStore.getCartData();
-        const packages = cartData.shippingRates || cartData.shipping_rates;
-        if (!packages || !packages.length) return 'none_exact_method';
-
-        const rates = packages[0].shipping_rates || packages[0].shippingRates;
-        if (!rates) return 'none_exact_method';
-
-        const selectedRate = rates.find(r => r.selected === true);
-        const raw = selectedRate ? (selectedRate.rate_id || selectedRate.id || '') : 'none_exact_method';
-
-        return raw.split(':')[0].replace(/_\d+$/, '');
+    function getCurrentMethod(raw = getRawCurrentMethod()) {
+        return raw ? raw.split(':')[0].replace(/_\d+$/, '') : 'none_exact_method';
     }
 
     function isHiddenField(input) {
@@ -614,12 +558,6 @@ window.addEventListener('load', function () {
     }
 
     function init() {
-        const method = getCurrentMethod();
-        if (method) {
-            setSavedMethod(method);
-            applyUI(method);
-        }
-
         hideAllHiddenFields();
         initMrkvErrorsCache();
         updateAllFieldLabels();
@@ -765,67 +703,6 @@ window.addEventListener('load', function () {
         return selectedRate ? (selectedRate.rate_id || selectedRate.id || '') : null;
     }
 
-    function toggleShippingFieldsVisibility(methodSlug) {
-        const configData = window.mrkvShippingConfig || {};
-        if (!configData.is_under_methods) return;
-
-        document.querySelectorAll('.mrkv-fields-under-method-wrapper').forEach(wrapper => {
-            wrapper.style.setProperty('display', 'none', 'important');
-            wrapper.style.setProperty('padding-top', '0', 'important');
-            wrapper.style.setProperty('padding-bottom', '0', 'important');
-        });
-
-        if (!methodSlug || !methodSlug.startsWith('mrkv_ua_shipping')) {
-            return;
-        }
-
-        const targetRadio = document.querySelector(`input[type="radio"][value^="${methodSlug}"]:checked`);
-        if (!targetRadio) return;
-
-        const methodContainer = targetRadio.closest('.wc-block-components-radio-control-item') || targetRadio.parentElement;
-        if (!methodContainer) return;
-
-        const currentWrapper = methodContainer.querySelector('.mrkv-fields-under-method-wrapper');
-        if (!currentWrapper) return;
-
-        const currentInputs = currentWrapper.querySelectorAll('[name*="mrkv-ua-shipping/"]');
-        if (currentInputs.length === 0) {
-            const provider = getProviderByMethod(methodSlug);
-            if (provider) {
-                const checkoutFields = config[provider]?.method?.[methodSlug]?.checkout_fields || {};
-                Object.keys(checkoutFields).forEach(fieldKey => {
-                    const expected = `${methodSlug}${fieldKey}`;
-                    document.querySelectorAll('[name*="mrkv-ua-shipping/"]').forEach(input => {
-                        if (input.name.endsWith(expected) || input.name.endsWith(expected + '_hidden_val')) {
-                            const container = getFieldRoot(input);
-                            if (container && currentWrapper !== container.parentNode) {
-                                currentWrapper.appendChild(container);
-                            }
-                        }
-                    });
-                });
-            }
-        }
-
-        let hasVisibleFields = false;
-        const inputs = currentWrapper.querySelectorAll('[name*="mrkv-ua-shipping/"]');
-        
-        inputs.forEach(input => {
-            if (!isHiddenField(input)) {
-                const container = getFieldRoot(input);
-                if (container && container.style.display !== 'none') {
-                    hasVisibleFields = true;
-                }
-            }
-        });
-
-        if (hasVisibleFields) {
-            currentWrapper.style.setProperty('display', 'block', 'important');
-            currentWrapper.style.setProperty('padding-top', '15px', 'important');
-            currentWrapper.style.setProperty('padding-bottom', '15px', 'important');
-        }
-    }
-
     function handleShippingPriceVisibility() {
         if (!window.mrkvShippingConfig || !window.mrkvShippingConfig.hide_free_methods) {
             return;
@@ -865,30 +742,28 @@ window.addEventListener('load', function () {
 
     init();
 
-    subscribe(() => {
-        const currentMethod = getCurrentMethod();
-        const rawCurrentMethod = getRawCurrentMethod();
-        if (!currentMethod || !rawCurrentMethod) return;
-        
-        const savedMethod = getSavedMethod();
+    function onShippingChange() {
+        const cart = select('wc/store/cart');
+        if (!cart) return;
+        const country = cart.getCustomerData()?.shippingAddress?.country || cart.getCartData()?.shippingAddress?.country;
+        const raw = getRawCurrentMethod();
+        if (raw === lastRawMethod && country === previousCountry) return;
 
-        if (isFirstSubscriptionPass) {
-            isFirstSubscriptionPass = false;
-            setSavedMethod(currentMethod);
-            lastRawMethod = rawCurrentMethod;
-            applyUI(currentMethod);
+        // Blocks owns the address request. A second update can overwrite a later rate selection.
+        previousCountry = country;
+        lastRawMethod = raw;
+        const method = getCurrentMethod(raw);
+        setSavedMethod(method);
+        if (underMethods) {
+            scheduleFieldSync();
+        } else {
+            applyUI(method);
             hideAllHiddenFields();
-            return;
         }
+    }
 
-        if (currentMethod !== savedMethod || rawCurrentMethod !== lastRawMethod) {
-            setSavedMethod(currentMethod);
-            lastRawMethod = rawCurrentMethod;
-            applyUI(currentMethod);
-            hideAllHiddenFields();
-            toggleShippingFieldsVisibility(currentMethod);
-        }
-    });
+    subscribe(onShippingChange);
+    onShippingChange();
 
     subscribe(() => {
         if (!isProcessingCheckout()) return;
@@ -1043,59 +918,24 @@ window.addEventListener('load', function () {
                 updateAllFieldLabels();
                 hideAllHiddenFields();
                 updateAllFieldSelect();
-                applyUI(currentMethod);
+                if (underMethods) scheduleFieldSync();
+                else applyUI(getCurrentMethod());
             }, 50);
         }
-
     });
 
-    subscribe(() => {
-        const cartStore = select('wc/store/cart');
+    if (underMethods) {
+        document.addEventListener('change', event => {
+            if (event.target.matches('input[type="radio"][value^="mrkv_ua_shipping"]')) scheduleFieldSync();
+        }, true);
+    }
 
-        if (!cartStore) return;
+    const fieldNodes = '#order, input[type="radio"], [name*="mrkv-ua-shipping/"], .mrkv-fields-under-method-wrapper';
+    function affectsFields(node) {
+        return node.nodeType === 1 && (node.matches(fieldNodes) || node.querySelector(fieldNodes));
+    }
 
-        const cartData = cartStore.getCartData();
-        const customerData = cartStore.getCustomerData();
-
-        const country =
-            customerData?.shippingAddress?.country ||
-            cartData?.shippingAddress?.country;
-
-        if (!country) return;
-
-        if (isInitialLoad) {
-            previousCountry = country;
-            isInitialLoad = false;
-            return;
-        }
-
-        if (country === previousCountry) return;
-        previousCountry = country;
-
-        returnFieldsToOriginalContainers();
-
-        isReloadingShippingMethods = true;
-
-        wp.data.dispatch('wc/store/cart').updateCustomerData({
-            billing_address: {
-                ...customerData.billingAddress
-            },
-            shipping_address: {
-                ...customerData.shippingAddress
-            },
-            extension_data: {
-                mrkv_override_country: country
-            }
-        }).then(() => {
-            const currentMethod = getCurrentMethod();
-            applyUI(currentMethod);
-            isReloadingShippingMethods = false;
-            distributeFieldsToMethods();
-        }).catch((error) => {
-        });
-    });
-
-    observer = new MutationObserver(() => {
+    const observer = new MutationObserver(records => {
         hideAllHiddenFields();
         const currentMethod = getCurrentMethod();
         if (currentMethod) {
@@ -1103,12 +943,10 @@ window.addEventListener('load', function () {
             handleAddress2ToggleVisibility(isBypassMethod);
             repositionPatronymicField(currentMethod);
         }
-        if (window.mrkvShippingConfig && window.mrkvShippingConfig.is_under_methods && !isUnderFieldsLoaded) {
-            const methodRadios = document.querySelectorAll('input[type="radio"][value*="mrkv_ua_shipping"]');
-            const hasWrappers = document.querySelector('.mrkv-fields-under-method-wrapper');
-            if (methodRadios.length > 0 && !hasWrappers) {
-                distributeFieldsToMethods();
-                isUnderFieldsLoaded = true;
+        if (underMethods) {
+            if (records.some(record => Array.from(record.addedNodes).some(affectsFields) ||
+                Array.from(record.removedNodes).some(affectsFields))) {
+                scheduleFieldSync();
             }
         }
         handleShippingPriceVisibility();

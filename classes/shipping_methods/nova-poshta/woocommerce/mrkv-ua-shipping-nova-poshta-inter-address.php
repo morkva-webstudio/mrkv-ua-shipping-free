@@ -153,7 +153,9 @@ if (!class_exists('MRKV_UA_SHIPPING_NOVA_POSHTA_INTER_ADDRESS'))
                 return;
             }
             
-            if($this->get_option('enable_cost') && $this->get_option('enable_cost') == 'yes' && $this->get_option('enable_fix_cost') != 'yes')
+            $needs_quote = 'yes' === $this->get_option( 'enable_cost' ) && 'yes' !== $this->get_option( 'enable_fix_cost' );
+            $calc_error = array();
+            if ( $needs_quote )
             {
                 $country = '';
                 $recipient_postcode = '';
@@ -188,21 +190,12 @@ if (!class_exists('MRKV_UA_SHIPPING_NOVA_POSHTA_INTER_ADDRESS'))
                     $country = sanitize_text_field(wp_unslash($_POST['billing_country']));
                 }
 
-                $cart_hash = md5(json_encode([
-                    'country'     => $country,
-                    'recipient_postcode'     => $recipient_postcode,
-                    'contents' => WC()->cart->get_cart_for_session(),
-                    'weight'   => WC()->cart->cart_contents_weight,
-                    'instance' => $this->instance_id
-                ]));
-
-                $cache_key = $this->id . '_cache_' . $cart_hash;
-                $cached_rate = WC()->session->get($cache_key);
-
-                if (null !== $cached_rate && false !== $cached_rate) {
-                    $rate['cost'] = $cached_rate;
-                    $this->add_rate($rate);
-                    return; 
+                if ( ! empty( $package['destination']['country'] ) ) {
+                    $country = sanitize_text_field( $package['destination']['country'] );
+                }
+                $destination_key = $this->id . '_postcode';
+                if ( ! $recipient_postcode && ! empty( $package['destination'][ $destination_key ] ) ) {
+                    $recipient_postcode = sanitize_text_field( $package['destination'][ $destination_key ] );
                 }
 
                 $settings_method = get_option('nova-poshta_m_ua_settings');
@@ -281,40 +274,11 @@ if (!class_exists('MRKV_UA_SHIPPING_NOVA_POSHTA_INTER_ADDRESS'))
 
                     $api_internal = new MRKV_UA_SHIPPING_API_NOVA_POST($settings_method);
 
-                    $data = $api_internal->send_post_request($mrkv_ua_shipping_args, 'shipments/calculations', 'POST');
-
-                    if(isset($data['services'][0]['price']))
-                    {
-                        $cost_time = $data['services'][0]['price'];
-                        $cost_currncy = $data['services'][0]['currencyCode'];
-                        $wp_timezone = wp_timezone();
-                        $dt = new DateTime( 'now', $wp_timezone );
-                        $dt->setTime( 0, 0, 0, 0 );
-                        $dt->setTimezone( new DateTimeZone( 'UTC' ) );
-
-                        $exchange_args = [
-                            'amount' => $cost_time,
-                            'countryCode' => 'UA',
-                            'currencyCode' => $cost_currncy,
-                            'date' => $dt->format( 'Y-m-d\T00:00:00.000000\Z' )
-                        ];
-
-                        $data = $api_internal->send_post_request($exchange_args, 'exchange-rates/conversion', 'POST');
-
-                        $target_currency = get_woocommerce_currency();
-                        $amount = 0;
-
-                        if (isset($data['convertedCurrencies']) && is_array($data['convertedCurrencies'])) 
-                        {
-                            foreach ($data['convertedCurrencies'] as $currency) {
-                                if ($currency['currencyCode'] === $target_currency) {
-                                    $amount = $currency['amount'];
-                                    break;
-                                }
-                            }
-                        }
-
-                        $rate['cost'] = $amount;
+                    $quote = $api_internal->international_quote( $mrkv_ua_shipping_args );
+                    if ( isset( $quote['error'] ) ) {
+                        $calc_error = $quote['error'];
+                    } else {
+                        $rate['cost'] = $quote['cost'];
                     }
                 }
             }
@@ -324,12 +288,14 @@ if (!class_exists('MRKV_UA_SHIPPING_NOVA_POSHTA_INTER_ADDRESS'))
                 $rate['cost'] = $this->get_option('fix_cost_total');
             }
 
+            $free_by_total = false;
             if($this->get_option('enable_minimum_cost') && $this->get_option('enable_minimum_cost') == 'yes')
             {
                 $woo_cart_total = WC()->cart->get_subtotal();
 
                 if($woo_cart_total >= $this->get_option('minimum_cost_total'))
                 {
+                    $free_by_total = true;
                     $rate['cost'] = 0.00;
 
                     if($this->get_option('free_shipping_text'))
@@ -339,8 +305,32 @@ if (!class_exists('MRKV_UA_SHIPPING_NOVA_POSHTA_INTER_ADDRESS'))
                 }
             }
 
+            if ( $needs_quote && ! $free_by_total && ! $rate['cost'] ) {
+                if ( $calc_error ) {
+                    $this->report_error( $package, $country, $calc_error['code'], $calc_error['message'] );
+                }
+                $rate = MRKV_UA_SHIPPING_METHODS::pending_nova_rate( $rate );
+            }
+
             # Set rate
             $this->add_rate($rate);
+        }
+
+        private function report_error( $package, $country, $code, $message )
+        {
+            if ( ! class_exists( 'MRKV_UA_SHIPPING_METHODS_NOTIFICATION' ) ) {
+                return;
+            }
+
+            MRKV_UA_SHIPPING_METHODS_NOTIFICATION::add_international_error( array(
+                'carrier'  => 'nova-poshta',
+                'method'   => $this->title,
+                'method_id' => $this->id . '_' . $this->instance_id,
+                'country'  => $country,
+                'code'     => $code,
+                'message'  => $message,
+                'products' => MRKV_UA_SHIPPING_METHODS_NOTIFICATION::products_of_package( $package ),
+            ) );
         }
 
         /**

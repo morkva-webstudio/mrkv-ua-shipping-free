@@ -154,19 +154,20 @@ if (!class_exists('MRKV_UA_SHIPPING_NOVA_POSHTA_INTERNATIONAL'))
             }
             
             # Why Nova Post gave no price: code and text, for the shop's email
+            $needs_quote = 'yes' === $this->get_option( 'enable_cost' ) && 'yes' !== $this->get_option( 'enable_fix_cost' );
             $calc_error = array();
 
-            if($this->get_option('enable_cost') && $this->get_option('enable_cost') == 'yes' && $this->get_option('enable_fix_cost') != 'yes')
+            if ( $needs_quote )
             {
                 $country = '';
                 $recipient_division_id = '';
+                $post_data = array();
 
                 // phpcs:ignore WordPress.Security.NonceVerification.Missing
                 if(isset( $_POST['post_data'] ))
                 {
                     // phpcs:ignore WordPress.Security.NonceVerification.Missing
                     $raw_post_data = sanitize_text_field( wp_unslash( $_POST['post_data'] ) );
-                    $post_data = array();
                     parse_str( $raw_post_data, $post_data );
                     
                     if(isset($post_data['billing_country']) && $post_data['billing_country'])
@@ -180,7 +181,7 @@ if (!class_exists('MRKV_UA_SHIPPING_NOVA_POSHTA_INTERNATIONAL'))
                 }
 
                 // phpcs:ignore WordPress.Security.NonceVerification.Missing
-                if(!$recipient_division_id && isset($_POST[$this->id . '_warehouse_ref']))
+                if ( ! isset( $post_data[ $this->id . '_warehouse_ref' ] ) && isset( $_POST[ $this->id . '_warehouse_ref' ] ) )
                 {
                     // phpcs:ignore WordPress.Security.NonceVerification.Missing
                     $recipient_division_id = sanitize_text_field( wp_unslash($_POST[$this->id . '_warehouse_ref']));
@@ -193,21 +194,12 @@ if (!class_exists('MRKV_UA_SHIPPING_NOVA_POSHTA_INTERNATIONAL'))
                     $country = sanitize_text_field( wp_unslash($_POST['billing_country']));
                 }
 
-                $cart_hash = md5(json_encode([
-                    'country'     => $country,
-                    'recipient_division_id'     => $recipient_division_id,
-                    'contents' => WC()->cart->get_cart_for_session(),
-                    'weight'   => WC()->cart->cart_contents_weight,
-                    'instance' => $this->instance_id
-                ]));
-
-                $cache_key = $this->id . '_cache_' . $cart_hash;
-                $cached_rate = WC()->session->get($cache_key);
-
-                if (null !== $cached_rate && false !== $cached_rate) {
-                    $rate['cost'] = $cached_rate;
-                    $this->add_rate($rate);
-                    return; 
+                if ( ! empty( $package['destination']['country'] ) ) {
+                    $country = sanitize_text_field( $package['destination']['country'] );
+                }
+                $destination_key = $this->id . '_warehouse_ref';
+                if ( ! isset( $post_data[ $destination_key ] ) && ! isset( $_POST[ $destination_key ] ) && ! empty( $package['destination'][ $destination_key ] ) ) {
+                    $recipient_division_id = sanitize_text_field( $package['destination'][ $destination_key ] );
                 }
 
                 $settings_method = get_option('nova-poshta_m_ua_settings');
@@ -285,48 +277,11 @@ if (!class_exists('MRKV_UA_SHIPPING_NOVA_POSHTA_INTERNATIONAL'))
 
                     $api_internal = new MRKV_UA_SHIPPING_API_NOVA_POST($settings_method);
 
-                    $data = $api_internal->send_post_request($mrkv_ua_shipping_args, 'shipments/calculations', 'POST');
-
-                    if(isset($data['services'][0]['price']))
-                    {
-                        $cost_time = $data['services'][0]['price'];
-                        $cost_currncy = $data['services'][0]['currencyCode'];
-                        $wp_timezone = wp_timezone();
-                        $dt = new DateTime( 'now', $wp_timezone );
-                        $dt->setTime( 0, 0, 0, 0 );
-                        $dt->setTimezone( new DateTimeZone( 'UTC' ) );
-
-                        $exchange_args = [
-                            'amount' => $cost_time,
-                            'countryCode' => 'UA',
-                            'currencyCode' => $cost_currncy,
-                            'date' => $dt->format( 'Y-m-d\T00:00:00.000000\Z' )
-                        ];
-
-                        $data = $api_internal->send_post_request($exchange_args, 'exchange-rates/conversion', 'POST');
-
-                        $target_currency = get_woocommerce_currency();
-                        $amount = 0;
-
-                        if (isset($data['convertedCurrencies']) && is_array($data['convertedCurrencies'])) 
-                        {
-                            foreach ($data['convertedCurrencies'] as $currency) {
-                                if ($currency['currencyCode'] === $target_currency) {
-                                    $amount = $currency['amount'];
-                                    break;
-                                }
-                            }
-                        }
-
-                        if ( ! $amount ) {
-                            $calc_error = array( 'currency', sprintf( 'Nova Post returned no exchange rate %s/%s', $cost_currncy, $target_currency ) );
-                        }
-
-                        $rate['cost'] = $amount;
-                    }
-                    else
-                    {
-                        $calc_error = array( is_array( $data ) ? '' : 'http', $this->get_api_error_message( $data ) );
+                    $quote = $api_internal->international_quote( $mrkv_ua_shipping_args );
+                    if ( isset( $quote['error'] ) ) {
+                        $calc_error = $quote['error'];
+                    } else {
+                        $rate['cost'] = $quote['cost'];
                     }
                 }
             }
@@ -355,46 +310,16 @@ if (!class_exists('MRKV_UA_SHIPPING_NOVA_POSHTA_INTERNATIONAL'))
             }
 
             # The buyer got no price (not free by the cart total): tell the shop
-            if ( $calc_error && ! $rate['cost'] && ! $free_by_total ) {
-                $this->report_error( $package, $country, $calc_error[0], $calc_error[1] );
+            if ( $needs_quote && ! $free_by_total && ! $rate['cost'] ) {
+                if ( $calc_error ) {
+                    $this->report_error( $package, $country, $calc_error['code'], $calc_error['message'] );
+                }
+                $division = $calc_error ? $recipient_division_id : ( $package['mrkv_rejected_division'] ?? '' );
+                $rate = MRKV_UA_SHIPPING_METHODS::pending_nova_rate( $rate, $division, $country );
             }
 
             # Set rate
             $this->add_rate($rate);
-        }
-
-        /**
-         * Text of a failed Nova Post answer: {"errors":{"errorMessage":…}}, a list of errors, {"message":…} or the transport error
-         * @param mixed $data Answer of MRKV_UA_SHIPPING_API_NOVA_POST::send_post_request()
-         * @return string
-         * */
-        private function get_api_error_message( $data )
-        {
-            if ( is_string( $data ) && '' !== $data ) {
-                return $data;
-            }
-
-            $messages = array();
-
-            if ( is_array( $data ) ) {
-                $errors = isset( $data['errors'] ) ? $data['errors'] : array();
-
-                if ( isset( $errors['errorMessage'] ) ) {
-                    $messages[] = $errors['errorMessage'];
-                } elseif ( is_array( $errors ) ) {
-                    array_walk_recursive( $errors, function ( $value, $key ) use ( &$messages ) {
-                        if ( is_string( $value ) && in_array( $key, array( 'message', 'errorMessage', 'detail' ), true ) ) {
-                            $messages[] = $value;
-                        }
-                    } );
-                }
-
-                if ( ! $messages && isset( $data['message'] ) && is_string( $data['message'] ) ) {
-                    $messages[] = $data['message'];
-                }
-            }
-
-            return $messages ? implode( '; ', array_unique( $messages ) ) : 'Nova Post returned no price';
         }
 
         /**
@@ -413,6 +338,7 @@ if (!class_exists('MRKV_UA_SHIPPING_NOVA_POSHTA_INTERNATIONAL'))
             MRKV_UA_SHIPPING_METHODS_NOTIFICATION::add_international_error( array(
                 'carrier'  => 'nova-poshta',
                 'method'   => $this->title,
+                'method_id' => $this->id . '_' . $this->instance_id,
                 'country'  => $country,
                 'code'     => $code,
                 'message'  => $message,
