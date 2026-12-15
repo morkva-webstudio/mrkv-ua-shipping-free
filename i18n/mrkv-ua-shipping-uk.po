@@ -3247,3 +3247,9 @@ msgstr "Що зробити"
 
 msgid "[{site_title}]: international shipping was not calculated"
 msgstr "[{site_title}]: міжнародна доставка не розрахувалася"
+
+msgid "International Nova Post shipping: the sender division is not set. Without it the shipping cost is not calculated and customers cannot place an order with this method."
+msgstr "Міжнародна доставка Новою поштою: не вказано відділення відправки. Без нього вартість доставки не рахується, і покупці не зможуть оформити замовлення цим способом."
+
+msgid "Set the sender division"
+msgstr "Вказати відділення відправки"

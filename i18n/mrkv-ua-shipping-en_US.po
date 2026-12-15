@@ -3228,3 +3228,9 @@ msgstr "What to do"
 
 msgid "[{site_title}]: international shipping was not calculated"
 msgstr "[{site_title}]: international shipping was not calculated"
+
+msgid "International Nova Post shipping: the sender division is not set. Without it the shipping cost is not calculated and customers cannot place an order with this method."
+msgstr "International Nova Post shipping: the sender division is not set. Without it the shipping cost is not calculated and customers cannot place an order with this method."
+
+msgid "Set the sender division"
+msgstr "Set the sender division"
