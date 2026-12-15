@@ -18,6 +18,7 @@ if (!class_exists('MRKV_UA_SHIPPING_NOTIFICATION'))
 			add_action('admin_init', array($this, 'mrkv_check_api_status_once_per_day'));
 			add_action('admin_notices', array($this, 'mrkv_show_api_error_notice'));
 			add_action('admin_notices', array($this, 'mrkv_show_shipping_zone_notice'));
+			add_action('admin_notices', array($this, 'mrkv_show_inter_sender_notice'));
 			add_action('wp_ajax_mrkv_ua_ship_dismiss_zone_notice', array($this, 'mrkv_dismiss_shipping_zone_notice'));
 
 			# A plugin method may have left the zones or the carriers changed: check the zones again
@@ -90,6 +91,43 @@ if (!class_exists('MRKV_UA_SHIPPING_NOTIFICATION'))
 					jQuery.post(ajaxurl, { action: 'mrkv_ua_ship_dismiss_zone_notice', nonce: '<?php echo esc_js(wp_create_nonce('mrkv_ua_ship_zone_notice')); ?>' });
 				});
 			</script>
+			<?php
+		}
+
+		# Nova Post abroad gives no price without the sender's branch, and an order without a price cannot be placed
+		public function mrkv_show_inter_sender_notice()
+		{
+			$m_ua_active_plugins = get_option('m_ua_active_plugins');
+			$settings = get_option('nova-poshta_m_ua_settings');
+
+			if(!current_user_can('manage_woocommerce') || ($m_ua_active_plugins['nova-poshta']['enabled'] ?? '') != 'on' || !empty($settings['inter']['division_id']))
+			{
+				return;
+			}
+
+			global $wpdb;
+
+			$method_id = 'mrkv_ua_shipping_nova-poshta_international';
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$instance_ids = $wpdb->get_col($wpdb->prepare("SELECT instance_id FROM {$wpdb->prefix}woocommerce_shipping_zone_methods WHERE is_enabled = 1 AND method_id = %s", $method_id));
+
+			# Only the methods that ask Nova Post for the price need the branch
+			$instance_ids = array_filter($instance_ids, function($instance_id) use ($method_id) {
+				$method = get_option('woocommerce_' . $method_id . '_' . $instance_id . '_settings');
+				return ($method['enable_cost'] ?? '') == 'yes' && ($method['enable_fix_cost'] ?? '') != 'yes';
+			});
+
+			if(empty($instance_ids))
+			{
+				return;
+			}
+			?>
+			<div id="mrkv-ua-ship-inter-sender-notice" class="notice notice-warning">
+				<p>
+					<?php echo esc_html__('International Nova Post shipping: the sender division is not set. Without it the shipping cost is not calculated and customers cannot place an order with this method.', 'mrkv-ua-shipping'); ?>
+					<a href="<?php echo esc_url(admin_url('admin.php?page=mrkv_ua_shipping_nova-poshta#international_settings')); ?>"><?php echo esc_html__('Set the sender division', 'mrkv-ua-shipping'); ?></a>.
+				</p>
+			</div>
 			<?php
 		}
 
