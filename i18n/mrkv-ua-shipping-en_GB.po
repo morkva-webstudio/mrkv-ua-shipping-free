@@ -3229,3 +3229,9 @@ msgstr "International Nova Post shipping: the sender division is not set. Withou
 
 msgid "Set the sender division"
 msgstr "Set the sender division"
+
+msgid "Please select another Nova Post branch."
+msgstr "Please select another Nova Post branch."
+
+msgid "Select a Nova Post destination to calculate shipping or choose another shipping method."
+msgstr "Select a Nova Post destination to calculate shipping or choose another shipping method."

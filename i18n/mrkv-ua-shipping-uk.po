@@ -3346,3 +3346,9 @@ msgstr "Звірте країну, тип відправлення й вагу �
 
 msgid "Sent when Nova Post or Nova Global could not calculate international shipping for a buyer. Lists the goods, the country, the error and what to fix. At most one email a day."
 msgstr "Лист надходить, якщо Нова пошта або Nova Global не змогли розрахувати міжнародну доставку. Містить перелік товарів, країну, помилку й рекомендацію. Не частіше ніж раз на добу."
+
+msgid "Please select another Nova Post branch."
+msgstr "Оберіть інше відділення Нової пошти."
+
+msgid "Select a Nova Post destination to calculate shipping or choose another shipping method."
+msgstr "Оберіть відділення Нової пошти, щоб розрахувати доставку, або інший спосіб доставки."
