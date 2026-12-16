@@ -75,7 +75,8 @@ if (!class_exists('MRKV_UA_SHIPPING_API_NOVA_POST'))
 			$delivery = null;
 			foreach ( (array) ( $data['services'] ?? array() ) as $service ) {
 				$type = $service['serviceType'] ?? '';
-				if ( in_array( $type, array( 'Insurance', 'AdditionalServices' ), true ) ) {
+				// For some countries the insurance comes without a type, only with its code.
+				if ( 'AdditionalServices' === $type || 'Insurance' === ( $service['serviceCode'] ?? '' ) ) {
 					continue;
 				}
 				$price = $service['price'] ?? null;
