@@ -596,6 +596,10 @@ jQuery(window).on('load', function () {
             if ($interInput.data('has-autocomplete')) return;
             var prefix = $interInput.attr('id').split('-')[0];
 
+            // After a reload WooCommerce can restore the text of a branch that was already cleared.
+            const refField = document.getElementById($interInput.attr('id') + '_ref');
+            if ($interInput.val() && refField && !refField.value) dispatchReactEvent($interInput.attr('id'), '');
+
             $interInput.data('has-autocomplete', true).autocomplete({
                 source: function(request, response) {
                     $interInput.removeClass('ui-autocomplete-loading');
