@@ -8,6 +8,7 @@
  * Text Domain: mrkv-ua-shipping
  * Domain Path: /i18n/
  * Requires at least: 5.0
+ * Requires PHP: 7.4
  * WC requires at least: 3.8
  * WC tested up to: 11.3
  * License: GPLv2
