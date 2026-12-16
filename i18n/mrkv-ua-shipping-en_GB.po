@@ -3235,3 +3235,9 @@ msgstr "Please select another Nova Post branch."
 
 msgid "Select a Nova Post destination to calculate shipping or choose another shipping method."
 msgstr "Select a Nova Post destination to calculate shipping or choose another shipping method."
+
+msgid "Recipient address"
+msgstr "Recipient address"
+
+msgid "no answer from Ukrposhta"
+msgstr "no answer from Ukrposhta"
