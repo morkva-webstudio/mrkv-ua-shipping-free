@@ -3235,3 +3235,6 @@ msgstr "Please select another Nova Post branch."
 
 msgid "Select a Nova Post destination to calculate shipping or choose another shipping method."
 msgstr "Select a Nova Post destination to calculate shipping or choose another shipping method."
+
+msgid "The link now has a secret key. If your server cron uses the old link without the key, replace it: the old link works only until the first request with the key."
+msgstr "The link now has a secret key. If your server cron uses the old link without the key, replace it: the old link works only until the first request with the key."

@@ -3352,3 +3352,6 @@ msgstr "Оберіть інше відділення Нової пошти."
 
 msgid "Select a Nova Post destination to calculate shipping or choose another shipping method."
 msgstr "Оберіть відділення Нової пошти, щоб розрахувати доставку, або інший спосіб доставки."
+
+msgid "The link now has a secret key. If your server cron uses the old link without the key, replace it: the old link works only until the first request with the key."
+msgstr "У посиланні тепер є секретний ключ. Якщо серверний крон використовує старе посилання без ключа, замініть його: старе працює лише до першого запиту з ключем."

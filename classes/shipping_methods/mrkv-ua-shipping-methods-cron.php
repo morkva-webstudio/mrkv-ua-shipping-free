@@ -27,7 +27,9 @@ if (!class_exists('MRKV_UA_SHIPPING_METHODS_CRON'))
 			register_rest_route('mrkv_ua_shipping/v1', '/check_ttn', [
 		        'methods'  => 'GET',
 		        'callback' => array($this, 'mrkv_ua_shipping_check_ttn'),
-		        'permission_callback' => '__return_true'
+		        'permission_callback' => function ($request) {
+		        	return $this->can_run_server_cron($request, 'nova-poshta', 'check_ttn');
+		        }
 		    ]);
 		}
 
@@ -85,6 +87,59 @@ if (!class_exists('MRKV_UA_SHIPPING_METHODS_CRON'))
 				call_user_func($job);
 			} finally {
 				delete_transient($lock_key);
+			}
+
+			return true;
+		}
+
+		/**
+		 * URL for the server cron, with the secret key
+		 * */
+		public static function get_server_cron_url($route)
+		{
+			$key = (string) get_option('mrkv_ua_shipping_server_cron_key', '');
+
+			if ( '' === $key ) {
+				$key = wp_generate_password(32, false);
+				update_option('mrkv_ua_shipping_server_cron_key', $key, false);
+			}
+
+			return add_query_arg('key', $key, rest_url('mrkv_ua_shipping/v1/' . $route));
+		}
+
+		/**
+		 * The old URL without the key works until the first request with the key: server crons set up before do not stop
+		 * */
+		public static function is_server_cron_key_used($route)
+		{
+			return (bool) get_option('mrkv_ua_shipping_server_cron_key_used_' . $route, false);
+		}
+
+		/**
+		 * Anyone can open the URL: only the server cron of a shop that has chosen it may start the check
+		 * */
+		private function can_run_server_cron($request, $carrier, $route)
+		{
+			$settings = get_option($carrier . '_m_ua_settings');
+
+			if ( 'on' !== ( $settings['automation']['status']['enabled'] ?? '' ) || 'server_cron' !== ( $settings['automation']['cron']['type'] ?? '' ) ) {
+				return false;
+			}
+
+			$sent_key = $request->get_param('key');
+
+			if ( null === $sent_key || '' === $sent_key ) {
+				return ! self::is_server_cron_key_used($route);
+			}
+
+			$key = (string) get_option('mrkv_ua_shipping_server_cron_key', '');
+
+			if ( '' === $key || ! is_string($sent_key) || ! hash_equals($key, $sent_key) ) {
+				return false;
+			}
+
+			if ( ! self::is_server_cron_key_used($route) ) {
+				update_option('mrkv_ua_shipping_server_cron_key_used_' . $route, 1, false);
 			}
 
 			return true;
