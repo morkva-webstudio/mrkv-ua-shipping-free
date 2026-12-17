@@ -3358,3 +3358,6 @@ msgstr "Адреса отримувача"
 
 msgid "no answer from Ukrposhta"
 msgstr "немає відповіді Укрпошти"
+
+msgid "The link now has a secret key. If your server cron uses the old link without the key, replace it: the old link works only until the first request with the key."
+msgstr "У посиланні тепер є секретний ключ. Якщо серверний крон використовує старе посилання без ключа, замініть його: старе працює лише до першого запиту з ключем."

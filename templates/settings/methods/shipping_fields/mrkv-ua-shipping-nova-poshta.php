@@ -864,8 +864,11 @@
 		<div class="col-mrkv-5">
 			<div class="admin_ua_ship_morkva_settings_line mrkv-ua-shipping-server">
 				<label for="nova-poshta_m_ua_settings_api_key"><?php echo esc_html__('Server Cron URL', 'mrkv-ua-shipping'); ?></label>
-				<input style="width: 100%; max-width: 100%;" type="text" value="<?php echo esc_url(rest_url('mrkv_ua_shipping/v1/check_ttn')); ?>" readonly="">
+				<input style="width: 100%; max-width: 100%;" type="text" value="<?php echo esc_url(MRKV_UA_SHIPPING_METHODS_CRON::get_server_cron_url('check_ttn')); ?>" readonly="">
 				<p><?php echo esc_html__('Create a cron on the server to this link and set it to execute at your discretion. Recommended for every 2 minutes', 'mrkv-ua-shipping'); ?></p>
+				<?php if ( ! MRKV_UA_SHIPPING_METHODS_CRON::is_server_cron_key_used('check_ttn') ) { ?>
+					<p><?php echo esc_html__('The link now has a secret key. If your server cron uses the old link without the key, replace it: the old link works only until the first request with the key.', 'mrkv-ua-shipping'); ?></p>
+				<?php } ?>
 			</div>
 			<div class="admin_ua_ship_morkva_settings_line mrkv-ua-shipping-wpcron">
 				<p><?php echo esc_html__('The script checks the last 100 orders from the past 30 days. Need more granular settings? Use a server-side cron job.', 'mrkv-ua-shipping'); ?></p>

@@ -3241,3 +3241,6 @@ msgstr "Recipient address"
 
 msgid "no answer from Ukrposhta"
 msgstr "no answer from Ukrposhta"
+
+msgid "The link now has a secret key. If your server cron uses the old link without the key, replace it: the old link works only until the first request with the key."
+msgstr "The link now has a secret key. If your server cron uses the old link without the key, replace it: the old link works only until the first request with the key."
