@@ -31,6 +31,11 @@ if (!class_exists('MRKV_UA_SHIPPING_UKR_POSHTA_INVOICE'))
 		private $settings_shipping;
 
 		/**
+		 * @var array Ukrposhta answers that left the invoice without a recipient
+		 * */
+		private $recipient_errors = array();
+
+		/**
 		 * Constructor for plugin shipping methods invoice create
 		 * */
 		function __construct($order, $post_fields, $shipping_api, $settings_shipping)
@@ -113,8 +118,13 @@ if (!class_exists('MRKV_UA_SHIPPING_UKR_POSHTA_INVOICE'))
 
 		    $mrkv_ua_shipping_args = apply_filters( 'mrkv_ua_shipping_arg_invoice_data', $mrkv_ua_shipping_args, $this->order, $current_shipping_method );
 
-			# Send request
-	        $obj = $this->shipping_api->send_post_request_curl('ecom/0.0.1/shipments', 'POST', $mrkv_ua_shipping_args, 'token');
+			# Without the recipient Ukrposhta only answers "Client should contain uuid or postId": show the real reason
+			if ( $this->recipient_errors && empty( $mrkv_ua_shipping_args['recipient']['uuid'] ) ) {
+				$obj = implode( '; ', $this->recipient_errors );
+			} else {
+				# Send request
+				$obj = $this->shipping_api->send_post_request_curl('ecom/0.0.1/shipments', 'POST', $mrkv_ua_shipping_args, 'token');
+			}
 
 	        if(isset($obj['barcode']))
 	        {
@@ -322,6 +332,11 @@ if (!class_exists('MRKV_UA_SHIPPING_UKR_POSHTA_INVOICE'))
 				$address_id = $this->get_recipient_address_ref($current_shipping_method);
 			}
 
+			# A client found by phone keeps an old address: without the new one the shipment would go there
+			if ( ! $address_id ) {
+				return '';
+			}
+
 			if($recipient_phone)
 			{
 				# Get current user uuid if exist
@@ -329,7 +344,7 @@ if (!class_exists('MRKV_UA_SHIPPING_UKR_POSHTA_INVOICE'))
 
 				if(is_array($obj) && isset($obj[0]['uuid']))
 				{
-					$this->shipping_api->send_post_request_curl('ecom/0.0.1/clients/' . $obj[0]['uuid'], 'PUT', [
+					$updated = $this->shipping_api->send_post_request_curl('ecom/0.0.1/clients/' . $obj[0]['uuid'], 'PUT', [
 						'middleName' => $recipient_middle_name,
 					    'addresses' => [
 					        [
@@ -339,7 +354,10 @@ if (!class_exists('MRKV_UA_SHIPPING_UKR_POSHTA_INVOICE'))
 					    ],
 					], 'token');
 
-					return $obj[0]['uuid'];
+					# Not updated: this client still has the old address, a new client is created below
+					if ( isset( $updated['uuid'] ) ) {
+						return $obj[0]['uuid'];
+					}
 				}
 			}
 
@@ -353,6 +371,10 @@ if (!class_exists('MRKV_UA_SHIPPING_UKR_POSHTA_INVOICE'))
 	    	    "phoneNumber"	=> $recipient_phone,
 	    	    "checkOnDeliveryAllowed" => true,
 			), 'token');
+
+			if ( ! isset( $obj['uuid'] ) ) {
+				$this->add_recipient_error( __( 'Recipient', 'mrkv-ua-shipping' ), $obj );
+			}
 
 			return isset($obj['uuid']) ? $obj['uuid'] : '';
 		}
@@ -388,7 +410,10 @@ if (!class_exists('MRKV_UA_SHIPPING_UKR_POSHTA_INVOICE'))
 					"apartmentNumber" => $apartmentNumber,
 				));
 			}
-			
+
+			if ( ! isset( $obj['id'] ) ) {
+				$this->add_recipient_error( __( 'Recipient address', 'mrkv-ua-shipping' ), $obj );
+			}
 
 	        if(isset($obj['id']))
        		{
@@ -396,6 +421,20 @@ if (!class_exists('MRKV_UA_SHIPPING_UKR_POSHTA_INVOICE'))
        		}	
 
        		return '';
+		}
+
+		/**
+		 * Keep the Ukrposhta answer that left the invoice without a recipient
+		 * */
+		private function add_recipient_error( $step, $answer )
+		{
+			if ( is_array( $answer ) || is_object( $answer ) ) {
+				$answer = wp_json_encode( $answer, JSON_UNESCAPED_UNICODE );
+			}
+
+			$answer = (string) $answer;
+
+			$this->recipient_errors[] = $step . ': ' . ( '' !== $answer ? $answer : __( 'no answer from Ukrposhta', 'mrkv-ua-shipping' ) );
 		}
 
 		private function get_shipment_type()

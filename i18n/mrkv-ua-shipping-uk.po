@@ -3352,3 +3352,9 @@ msgstr "Оберіть інше відділення Нової пошти."
 
 msgid "Select a Nova Post destination to calculate shipping or choose another shipping method."
 msgstr "Оберіть відділення Нової пошти, щоб розрахувати доставку, або інший спосіб доставки."
+
+msgid "Recipient address"
+msgstr "Адреса отримувача"
+
+msgid "no answer from Ukrposhta"
+msgstr "немає відповіді Укрпошти"
