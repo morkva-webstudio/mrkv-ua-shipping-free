@@ -3,7 +3,7 @@ Contributors: bandido, dpmine
 Tags: Nova Poshta, Нова Пошта, Укрпошта, доставка, Rozetka Delivery
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.17.1
+Stable tag: 1.17.2
 License: GPLv2
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -190,6 +190,10 @@ Yes, for Nova Poshta: pick the sender counterparty from the list in your Nova Po
 11. Ukrposhta within Ukraine: sender, payer, shipment defaults and sticker format.
 
 == Changelog ==
+
+= 1.17.2 =
+* [new] додали секретний ключ в адресу Server Cron для перевірки статусів ТТН
+* [fix] прибрали створення внутрішньої ТТН Укрпошти на стару адресу покупця 
 
 = 1.17.1 =
 * [fix] виправили розрахунок міжнародної доставки Нової Пошти, коли замість вартості доставки відображалася вартість страхування
