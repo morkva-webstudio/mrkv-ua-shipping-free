@@ -286,6 +286,7 @@ if (!class_exists('MRKV_UA_SHIPPING_OPTIONS'))
 		                'count_step'   => isset( $automation['cron']['count_step'] ) ? intval( $automation['cron']['count_step'] ) : 300,
 		                'days'         => isset( $automation['cron']['days'] ) ? intval( $automation['cron']['days'] ) : 30,
 		                'wp_frequency' => isset( $automation['cron']['wp_frequency'] ) ? sanitize_text_field( $automation['cron']['wp_frequency'] ) : 'hourly',
+		                'wp_count'     => isset( $automation['cron']['wp_count'] ) ? intval( $automation['cron']['wp_count'] ) : 100,
 		            ],
 		        ];
 		    } elseif ( ! isset( $output['automation'] ) ) {

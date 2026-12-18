@@ -871,7 +871,12 @@
 				<?php } ?>
 			</div>
 			<div class="admin_ua_ship_morkva_settings_line mrkv-ua-shipping-wpcron">
-				<p><?php echo esc_html__('The script checks the last 100 orders from the past 30 days. Need more granular settings? Use a server-side cron job.', 'mrkv-ua-shipping'); ?></p>
+				<?php 
+					$mrkv_ua_shipping_data = isset(MRKV_SHIPPING_SETTINGS['automation']['cron']['wp_count']) ? MRKV_SHIPPING_SETTINGS['automation']['cron']['wp_count'] : '100';
+
+					echo wp_kses($mrkv_global_option_generator->get_input_number(__('Number of orders to check', 'mrkv-ua-shipping'), MRKV_OPTION_OBJECT_NAME . '[automation][cron][wp_count]', $mrkv_ua_shipping_data, MRKV_OPTION_OBJECT_NAME. '_automation_cron_wp_count' , '', '', ''), MRKV_UA_SHIPPING_ALLOW_TAGS);
+				?>
+				<p><?php echo esc_html__('The script checks the latest orders with a waybill for the verification period, except completed, cancelled, refunded and failed ones. Need more granular settings? Use a server-side cron job.', 'mrkv-ua-shipping'); ?></p>
 			</div>
 		</div>
 	</div>
@@ -920,7 +925,7 @@
 	</div>
 	<?php do_action('mrkv_ua_shipping_settings_page_row', 'nova-poshta', 'automation_middle_7'); ?>
 	<div class="admin_ua_ship_morkva_settings_row">
-		<div class="col-mrkv-5 mrkv-ua-shipping-server">
+		<div class="col-mrkv-5">
 			<div class="admin_ua_ship_morkva_settings_line ">
 				<?php 
 					$mrkv_ua_shipping_data = isset(MRKV_SHIPPING_SETTINGS['automation']['cron']['days']) ? MRKV_SHIPPING_SETTINGS['automation']['cron']['days'] : '30';
