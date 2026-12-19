@@ -83,11 +83,22 @@ if (!class_exists('MRKV_UA_SHIPPING_WOO_ORDERS'))
 
 			echo esc_html($mrkv_ua_ship_invoice);
 
+			# No TTN yet: nothing to track
+			if(!$mrkv_ua_ship_invoice)
+			{
+				return;
+			}
+
 			$shipping_settings = get_option($key . '_m_ua_settings');
 
 			if($key == 'ukr-poshta')
 			{
 				$mrkv_ua_ship_invoice = $order->get_meta('mrkv_ua_ship_invoice_ref');
+
+				if(!$mrkv_ua_ship_invoice)
+				{
+					return;
+				}
 			}
 			else
 			{
