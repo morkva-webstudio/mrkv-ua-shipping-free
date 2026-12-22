@@ -409,15 +409,16 @@ if (!class_exists('MRKV_UA_SHIPPING_NOVA_POSHTA_INVOICE'))
 
 	            	$shipping_instance_settings = get_option('woocommerce_' . $item->get_method_id() . '_' . $mrkv_ua_shipping_instance_id . '_settings');
 
-	            	$order_total_for_min = $this->order->get_subtotal() - $this->order->get_discount_total();
+	            	# As at checkout: the subtotal, after promotional codes only with the "total" setting
+	            	$order_total_for_min = $this->order->get_subtotal();
 
-	            	if(isset($this->settings_shipping['shipment']['cart_total']) && $this->settings_shipping['shipment']['cart_total'] == 'subtotal')
+	            	if(isset($this->settings_shipping['shipment']['cart_total']) && $this->settings_shipping['shipment']['cart_total'] == 'total')
 	            	{
-	            		$order_total_for_min = $this->order->get_subtotal();
+	            		$order_total_for_min = $this->order->get_subtotal() - $this->order->get_discount_total();
 	            	}
 
 	            	if(isset($shipping_instance_settings['enable_minimum_cost']) && $shipping_instance_settings['enable_minimum_cost'] == 'yes' 
-	            		&& isset($shipping_instance_settings['minimum_cost_total']) && $shipping_instance_settings['minimum_cost_total'] < $order_total_for_min)
+	            		&& isset($shipping_instance_settings['minimum_cost_total']) && $shipping_instance_settings['minimum_cost_total'] <= $order_total_for_min)
 				    {
 				        return 'Sender';
 				    }
