@@ -343,6 +343,10 @@ if (!class_exists('MRKV_UA_SHIPPING_METHODS_CRON'))
 	
 			foreach($invoices_result as $data_invoice)
 			{
+				if (!isset($orders[$data_invoice['Number']])) {
+					continue;
+				}
+
 				$orders[$data_invoice['Number']]->statuscode = $data_invoice['StatusCode'];
 			}
 
@@ -363,7 +367,7 @@ if (!class_exists('MRKV_UA_SHIPPING_METHODS_CRON'))
 			{
 				foreach($orders as $order)
 				{
-					switch($order->statuscode)
+					switch(isset($order->statuscode) ? $order->statuscode : '')
 				        {
 				        	case '9':
 				        		if($updated_status_received)
@@ -595,6 +599,10 @@ if (!class_exists('MRKV_UA_SHIPPING_METHODS_CRON'))
 		
 				foreach($invoices_result as $data_invoice)
 				{
+					if (!isset($orders[$data_invoice['Number']])) {
+						continue;
+					}
+
 					$orders[$data_invoice['Number']]->statuscode = $data_invoice['StatusCode'];
 				}
 
@@ -612,7 +620,7 @@ if (!class_exists('MRKV_UA_SHIPPING_METHODS_CRON'))
 				{
 					foreach($orders as $order)
 					{
-						switch($order->statuscode)
+						switch(isset($order->statuscode) ? $order->statuscode : '')
 					        {
 					        	case '9':
 					        		if($updated_status_received)
