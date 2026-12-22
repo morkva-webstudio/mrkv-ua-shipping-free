@@ -15,6 +15,7 @@ if (!class_exists('MRKV_UA_SHIPPING_AJAX_UKR'))
 		 * */
 		function __construct()
 		{
+			add_action( 'admin_post_mrkv_ua_print_ukrposhta_sticker', array( $this, 'mrkv_ua_print_sticker' ) );
 			add_action( 'admin_post_mrkv_ua_print_ukrposhta_pdf', [$this, 'mrkv_ua_handle_pdf_printing'] );
 
 			add_action( 'wp_ajax_mrkv_ua_ship_ukr_poshta_city', array($this, 'get_ukr_poshta_city') );
@@ -275,6 +276,45 @@ if (!class_exists('MRKV_UA_SHIPPING_AJAX_UKR'))
        		}
 
        		wp_die();
+		}
+
+		public function mrkv_ua_print_sticker() {
+			$order_id = isset( $_GET['order_id'] ) ? absint( $_GET['order_id'] ) : 0;
+			if ( ! $order_id || ! current_user_can( 'edit_shop_orders' ) ) {
+				wp_die( esc_html__( 'You do not have permission to edit orders.', 'mrkv-ua-shipping' ), '', 403 );
+			}
+
+			$order       = wc_get_order( $order_id );
+			$shipment_id = $order ? $order->get_meta( 'mrkv_ua_ship_invoice_ref' ) : '';
+			if ( ! $shipment_id ) {
+				wp_die( esc_html__( 'Shipment not found.', 'mrkv-ua-shipping' ), '', 404 );
+			}
+			check_admin_referer( 'mrkv_ua_sticker_' . $order_id . '_' . $shipment_id );
+
+			$settings = apply_filters( 'mrkv_ua_shipping_invoice_settings', get_option( 'ukr-poshta_m_ua_settings' ), $order, 'ukr-poshta', 'handle' );
+			if ( empty( $settings['production_bearer_ecom'] ) || empty( $settings['production_cp_token'] ) ) {
+				wp_die( esc_html__( 'Missing required parameters.', 'mrkv-ua-shipping' ) );
+			}
+
+			$url = 'https://www.ukrposhta.ua/ecom/0.0.1/shipments/' . rawurlencode( $shipment_id ) . '/sticker';
+			$response = wp_remote_get(
+				$url . '?token=' . rawurlencode( $settings['production_cp_token'] ) . '&size=SIZE_10X10',
+				array(
+					'headers' => array( 'Authorization' => 'Bearer ' . trim( $settings['production_bearer_ecom'] ) ),
+					'timeout' => 30,
+				)
+			);
+			$pdf = wp_remote_retrieve_body( $response );
+			if ( 200 !== wp_remote_retrieve_response_code( $response ) || 0 !== strpos( $pdf, '%PDF-' ) ) {
+				wp_die( esc_html__( 'Failed to retrieve the sticker from Ukrposhta.', 'mrkv-ua-shipping' ), '', 502 );
+			}
+
+			nocache_headers();
+			header( 'Content-Type: application/pdf' );
+			header( 'Content-Disposition: inline; filename="sticker-' . $order_id . '.pdf"' );
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Binary PDF.
+			echo $pdf;
+			exit;
 		}
 
 		public function mrkv_ua_handle_pdf_printing() {

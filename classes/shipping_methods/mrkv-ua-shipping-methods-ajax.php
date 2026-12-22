@@ -519,6 +519,17 @@ if (!class_exists('MRKV_UA_SHIPPING_METHODS_AJAX'))
 						$mrkv_object_invoice = new $invoice_class($order, $_POST, $mrkv_object_shipping, $settings_shipping);
 
 						$result = $mrkv_object_invoice->mrkv_ua_ship_create_invoice();
+						if ( 'ukr-poshta' === $current_ship_key && 'completed' === ( $result['status'] ?? '' ) ) {
+							$shipment_id = $order->get_meta( 'mrkv_ua_ship_invoice_ref' );
+							$result['print_sticker'] = add_query_arg(
+								array(
+									'action'   => 'mrkv_ua_print_ukrposhta_sticker',
+									'order_id' => $order_id,
+									'_wpnonce' => wp_create_nonce( 'mrkv_ua_sticker_' . $order_id . '_' . $shipment_id ),
+								),
+								admin_url( 'admin-post.php' )
+							);
+						}
 
 						echo wp_json_encode($result);
 					}

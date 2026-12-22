@@ -220,7 +220,6 @@ let latinRegex = /[A-Za-z]/;
 
 	              		if(current_ship_key == 'ukr-poshta')
 	              		{
-	              			jQuery('.mrkv_orders_list .print-sticker-mrkv-ua-ship').hide();
 	              			jQuery('.mrkv_orders_list .print-ttn-mrkv-ua-ship').hide();
 	              		}
 	              		else{
