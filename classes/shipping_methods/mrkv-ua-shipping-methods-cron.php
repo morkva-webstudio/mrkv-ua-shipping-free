@@ -477,7 +477,8 @@ if (!class_exists('MRKV_UA_SHIPPING_METHODS_CRON'))
 			{
 				global $wpdb;
 
-				$post_per_page = 100;
+				$post_per_page = (isset($settings['automation']['cron']['wp_count']) && intval($settings['automation']['cron']['wp_count']) > 0) ? intval($settings['automation']['cron']['wp_count']) : 100;
+				$days_limit = (isset($settings['automation']['cron']['days']) && intval($settings['automation']['cron']['days']) > 0) ? intval($settings['automation']['cron']['days']) : 30;
 
 				if(!get_option('woocommerce_custom_orders_table_enabled') || get_option('woocommerce_custom_orders_table_enabled') == 'no')
 				{
@@ -504,13 +505,15 @@ if (!class_exists('MRKV_UA_SHIPPING_METHODS_CRON'))
 								ordermeta.meta_key = 'mrkv_ua_ship_invoice_number' 
 								OR ordermeta.meta_key = 'novaposhta_ttn'
 							)
-							AND posts.post_date >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+							AND posts.post_date >= DATE_SUB(NOW(), INTERVAL %d DAY)
+							AND posts.post_status NOT IN ('wc-completed', 'wc-cancelled', 'wc-refunded', 'wc-failed')
 							GROUP BY ordermeta.post_id
 							ORDER BY ordermeta.post_id DESC
 							LIMIT %d",
 							'mrkv_ua_shipping_' . $key_ship . '%',
 							'nova_poshta_shipping_method%',       
 							'npttn_address_shipping_method%',     
+							$days_limit,
 							$post_per_page                        
 						),
 						OBJECT_K
@@ -541,13 +544,15 @@ if (!class_exists('MRKV_UA_SHIPPING_METHODS_CRON'))
 								ordermeta.meta_key = 'mrkv_ua_ship_invoice_number'
 								OR ordermeta.meta_key = 'novaposhta_ttn'
 							)
-							AND orders.date_created_gmt >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+							AND orders.date_created_gmt >= DATE_SUB(NOW(), INTERVAL %d DAY)
+							AND orders.status NOT IN ('wc-completed', 'wc-cancelled', 'wc-refunded', 'wc-failed')
 							GROUP BY ordermeta.order_id
 							ORDER BY ordermeta.order_id DESC
 							LIMIT %d",
 							'mrkv_ua_shipping_' . $key_ship . '%',
 							'nova_poshta_shipping_method%',       
 							'npttn_address_shipping_method%',     
+							$days_limit,
 							$post_per_page                        
 						),
 						OBJECT_K
@@ -579,13 +584,15 @@ if (!class_exists('MRKV_UA_SHIPPING_METHODS_CRON'))
 								ordermeta.meta_key = 'mrkv_ua_ship_invoice_number' 
 								OR ordermeta.meta_key = 'novaposhta_ttn'
 							)
-							AND posts.post_date >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+							AND posts.post_date >= DATE_SUB(NOW(), INTERVAL %d DAY)
+							AND posts.post_status NOT IN ('wc-completed', 'wc-cancelled', 'wc-refunded', 'wc-failed')
 							GROUP BY ordermeta.post_id
 							ORDER BY ordermeta.post_id DESC
 							LIMIT %d",
 							'mrkv_ua_shipping_' . $key_ship . '%',
 							'nova_poshta_shipping_method%',       
 							'npttn_address_shipping_method%',     
+							$days_limit,
 							$post_per_page                        
 						),
 						OBJECT_K
