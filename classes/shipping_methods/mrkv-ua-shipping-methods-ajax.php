@@ -239,13 +239,14 @@ if (!class_exists('MRKV_UA_SHIPPING_METHODS_AJAX'))
 
 			            	$shipping_settings = get_option('woocommerce_' . $current_shipping . '_' . $mrkv_ua_shipping_instance_id . '_settings');
 
-			            	$order_total_for_min = $order->get_subtotal() - $order->get_discount_total();
+			            	# As at checkout: the subtotal, after promotional codes only with the "total" setting
+			            	$order_total_for_min = $order->get_subtotal();
 
 			            	$shipping_settings_global = get_option($key . '_m_ua_settings');
 
-			            	if(isset($shipping_settings_global['shipment']['cart_total']) && $shipping_settings_global['shipment']['cart_total'] == 'subtotal')
+			            	if(isset($shipping_settings_global['shipment']['cart_total']) && $shipping_settings_global['shipment']['cart_total'] == 'total')
 			            	{
-			            		$order_total_for_min = $order->get_subtotal();
+			            		$order_total_for_min = $order->get_subtotal() - $order->get_discount_total();
 			            	}
 
 			            	if(isset($shipping_settings['enable_minimum_cost']) && $shipping_settings['enable_minimum_cost'] == 'yes' 
