@@ -189,9 +189,8 @@ if (!class_exists('MRKV_UA_SHIPPING_NOVA_GLOBAL_ADDRESS'))
                     }
                 }
 
-                if(is_cart() && !$country)
-                {
-                    $country = WC()->customer->get_shipping_country();
+                if ( ! empty( $package['destination']['country'] ) ) {
+                    $country = sanitize_text_field( $package['destination']['country'] );
                 }
 
                 $dimension_unit = get_option( 'woocommerce_dimension_unit' );
