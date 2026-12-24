@@ -320,6 +320,7 @@ if (!class_exists('MRKV_UA_SHIPPING_NOVA_GLOBAL_ADDRESS'))
                     'message'   => $error['message'],
                     'products'  => MRKV_UA_SHIPPING_METHODS_NOTIFICATION::products_of_package( $package ),
                 ) );
+                return;
             }
 
             # Set rate
