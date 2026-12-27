@@ -95,6 +95,7 @@ if (!class_exists('MRKV_UA_SHIPPING_ADMIN_ASSETS'))
 								// translators: %d: number of items
 						        'maximumSelected'=> __('You can only select %d item(s).', 'mrkv-ua-shipping'),
 						        'noResults'      => __('No results found.', 'mrkv-ua-shipping'),
+						        'chooseCityFirst' => __('Choose the city first', 'mrkv-ua-shipping'),
 						        'searching'      => __('Searching...', 'mrkv-ua-shipping'),
 						        'removeAllItems' => __('Remove all items', 'mrkv-ua-shipping'),
 						    )
@@ -173,7 +174,8 @@ if (!class_exists('MRKV_UA_SHIPPING_ADMIN_ASSETS'))
 
     			wp_localize_script('admin-mrkv-ua-shipping-' . $slug_shipping, 'mrkv_ua_ship_helper', [
 	            	'ajax_url' => admin_url( "admin-ajax.php" ),
-	            	'nonce'    => wp_create_nonce('mrkv_ua_ship_nonce')
+	            	'nonce'    => wp_create_nonce('mrkv_ua_ship_nonce'),
+	            	'choose_city_first' => __('Choose the city first', 'mrkv-ua-shipping'),
 	        	]);
 	    	}
 	    }

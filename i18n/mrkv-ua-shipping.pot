@@ -457,6 +457,12 @@ msgstr ""
 msgid "Choose the city"
 msgstr ""
 
+#: classes/blocks/mrkv-ua-shipping-blocks-assets.php
+#: classes/settings/admin/mrkv-ua-shipping-admin-assets.php
+#: classes/shipping_methods/mrkv-ua-shipping-methods-checkout.php
+msgid "Choose the city first"
+msgstr ""
+
 #: templates/settings/methods/shipping_fields/mrkv-ua-shipping-nova-poshta.php:944
 msgid "Choose the frequency of execution wp cron event"
 msgstr ""

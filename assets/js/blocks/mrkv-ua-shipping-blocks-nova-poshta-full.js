@@ -466,7 +466,7 @@ jQuery(window).on('load', function () {
                     let city_ref = jQuery('#' + prefix + '-mrkv-ua-shipping-' + methodKey + '_city_ref').val();
                     
                     if (!city_ref || city_ref.trim() === '') {
-                        return mrkv_ua_ship_helper.select2_texts.noResults; 
+                        return mrkv_ua_ship_helper.select2_texts.chooseCityFirst;
                     }
                     if (typeof languageTexts.noResults === 'function') {
                         return languageTexts.noResults();
