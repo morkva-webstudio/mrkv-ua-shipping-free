@@ -75,6 +75,25 @@ jQuery(window).on('load', function()
 		return request;
 	}
 
+	// Branch and poshtomat lists: without a city no request is sent, the open list says to choose the city first
+	function mrkvWarehouseTransport(cityRefField) {
+		return function (params, success, failure) {
+			if (!jQuery(cityRefField).val()) {
+				success([]);
+				return null;
+			}
+			return mrkvSearchTransport(params, success, failure);
+		};
+	}
+
+	function mrkvWarehouseLanguage(cityRefField) {
+		return jQuery.extend({}, languageTexts, {
+			noResults: function () {
+				return mrkv_ua_ship_helper.select2_texts[jQuery(cityRefField).val() ? 'noResults' : 'chooseCityFirst'];
+			}
+		});
+	}
+
 	var default_cities = [];
 
 	mrkv_ua_ship_helper.nova_city_area.map(function(item) {
@@ -210,13 +229,13 @@ jQuery(window).on('load', function()
 	if(jQuery('#mrkv_ua_shipping_nova-poshta_warehouse').length != 0)
 	{
 		var np_settings_warehouse_select = {
-			language: languageTexts,
+			language: mrkvWarehouseLanguage('#mrkv_ua_shipping_nova-poshta_city_ref'),
 			minimumInputLength: 0,
 			ajax: {
 				delay: 400,
 				url: mrkv_ua_ship_helper.ajax_url,
 				type: "POST",
-				transport: mrkvSearchTransport,
+				transport: mrkvWarehouseTransport('#mrkv_ua_shipping_nova-poshta_city_ref'),
 				data: function (params) 
 				{
 					let city_ref = jQuery('#mrkv_ua_shipping_nova-poshta_city_ref').val();
@@ -262,7 +281,7 @@ jQuery(window).on('load', function()
 		jQuery('#mrkv_ua_shipping_nova-poshta_warehouse').select2(np_settings_warehouse_select);
 
 		jQuery('#mrkv_ua_shipping_nova-poshta_warehouse').on('select2:opening', function(e) {
-			if (!isWarehouseDataLoaded || !jQuery('#mrkv_ua_shipping_nova-poshta_city_ref').val()) {
+			if (!isWarehouseDataLoaded) {
 				e.preventDefault();
 			}
 		});
@@ -366,13 +385,13 @@ jQuery(window).on('load', function()
 	if(jQuery('#mrkv_ua_shipping_nova-poshta_poshtamat_name').length != 0)
 	{
 		var np_settings_poshtamat_select = {
-			language: languageTexts, 
+			language: mrkvWarehouseLanguage('#mrkv_ua_shipping_nova-poshta_poshtamat_city_ref'),
 			minimumInputLength: 0, 
 			ajax: {
 				delay: 400,
 				url: mrkv_ua_ship_helper.ajax_url,
 				type: "POST",
-				transport: mrkvSearchTransport,
+				transport: mrkvWarehouseTransport('#mrkv_ua_shipping_nova-poshta_poshtamat_city_ref'),
 				data: function (params) 
 				{
 					let city_ref = jQuery('#mrkv_ua_shipping_nova-poshta_poshtamat_city_ref').val();
@@ -417,7 +436,7 @@ jQuery(window).on('load', function()
 		jQuery('#mrkv_ua_shipping_nova-poshta_poshtamat_name').select2(np_settings_poshtamat_select);
 
 		jQuery('#mrkv_ua_shipping_nova-poshta_poshtamat_name').on('select2:opening', function(e) {
-			if (!isPoshtamatDataLoaded || !jQuery('#mrkv_ua_shipping_nova-poshta_poshtamat_city_ref').val()) {
+			if (!isPoshtamatDataLoaded) {
 				e.preventDefault();
 			}
 		});

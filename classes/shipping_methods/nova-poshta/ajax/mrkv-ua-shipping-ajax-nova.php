@@ -293,6 +293,12 @@ if (!class_exists('MRKV_UA_SHIPPING_AJAX_NOVA'))
 					wp_send_json_error(__('You are not allowed to edit this order.', 'mrkv-ua-shipping'), 403);
 				}
 			}
+			# No city chosen (or a broken ref): nothing to search, neither the proxy nor Nova Poshta is asked
+			if (!preg_match('/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i', $city_ref)) {
+				echo wp_json_encode(array());
+				wp_die();
+			}
+
 			$search_by        = isset($_POST['search_by']) ? sanitize_text_field(wp_unslash($_POST['search_by'])) : '';
 			$default_type     = isset($_POST['default_content']) ? sanitize_text_field(wp_unslash($_POST['default_content'])) : '';
 			$page  = isset($_POST['page']) ? absint($_POST['page']) : 1;
